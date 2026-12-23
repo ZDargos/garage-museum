@@ -131,6 +131,16 @@ export class Garage extends Showroom {
       bay.card = new THREE.Mesh(plane, m)
       bay.card.position.set(slot * PITCH, VIEW.aim, 0)
       bay.card.rotation.set(-VIEW.pitch, AZIMUTH, 0, 'YXZ')
+      // The near wheels stand in front of the picture, more so towards the nose, so its reflection starts lower there.
+      const angle = YAW - AZIMUTH
+      const fall = 2 * (Math.sin(VIEW.pitch) + (v.aim ?? VIEW.aim) / ((v.dist ?? VIEW.dist) * DIST)) // twice the camera's height over its distance
+      const lean = fall / Math.tan(angle)
+      const lift = (fall * (v.dist ? 0.1 : 0.8)) / Math.sin(angle) // half the track; motorcycles are the ones seen from nearer
+      bay.card.onBeforeRender = function (_renderer, _scene, camera) {
+        if (camera.position.y > 0) return // only the view from below, for the floor
+        this.matrixWorld.elements[1] += lean
+        this.matrixWorld.elements[13] += lift
+      }
       this.scene.add(bay.card)
     }
     this.bays.set(slot, bay)
@@ -254,15 +264,6 @@ export class Garage extends Showroom {
       g.position.x = (middle + i - 1) * HALL
       this.floor!.children[i].position.x = g.position.x
     })
-  }
-
-  /** Vehicles beside the selected one are reflected as pictures; the floor blurs them anyway. */
-  protected reflecting(on: boolean) {
-    for (const [s, { model, card }] of this.bays) {
-      if (!model || !card || s === this.slot) continue
-      model.visible = !on
-      card.visible = on
-    }
   }
 
   dispose() {

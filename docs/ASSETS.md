@@ -176,7 +176,7 @@ The versions from before that are kept under the git tag `before-garages`; the R
 
 ## Garages
 
-The single showroom (`blender/showroom.py`), the night garage and the warehouse (`blender/garage.py`) were made from scratch for this project, including their textures, lighting and wall art. No outside assets. The tyre treads and alloy wheels standing around in the warehouse are the ones made for the vehicles (`blender/wheels.py`); its dust sheets come from a cloth simulation. The night garage and warehouse take their mood from two Forza screenshots the owner supplied; nothing was copied out of those games.
+The single showroom (`blender/showroom.py`), the night garage and the warehouse (`blender/garage.py`) were made from scratch for this project, including their textures, lighting and wall art. No outside assets. The tyre treads and alloy wheels standing around in both garages are the ones made for the vehicles (`blender/wheels.py`); the dust sheets come from a cloth simulation. The night garage and warehouse take their mood from two Forza screenshots the owner supplied; nothing was copied out of those games.
 
 ## Looked at but not used
 

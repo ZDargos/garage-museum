@@ -322,9 +322,6 @@ export class Showroom {
     this.camera.position.set(0, aim + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
   }
 
-  /** Called with true before the reflection is drawn and with false after it. */
-  protected reflecting(_on: boolean) {}
-
   private draw() {
     const { inset, lift } = this.now
     const { renderer, camera, mirrorCam, floor, target } = this
@@ -345,11 +342,9 @@ export class Showroom {
       mirrorCam.projectionMatrix.elements[9] *= -1
       mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
       floor.visible = false
-      this.reflecting(true)
       renderer.setRenderTarget(this.mirror)
       renderer.render(this.scene, mirrorCam)
       renderer.setRenderTarget(null)
-      this.reflecting(false)
       floor.visible = true
     }
     renderer.render(this.scene, camera)

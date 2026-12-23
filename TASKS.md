@@ -18,7 +18,7 @@
 
 - [x] Night garage and warehouse with a gliding camera, chosen in Settings
 - [x] Warehouse objects: treaded tyres, worn paint, labelled boxes, tool board, draped dust sheets
-- [ ] The same for the night garage: `blender\build-garage.ps1 night` already builds it that way, but the published bake is the earlier one
+- [x] The same for the night garage, kept cleaner; every loaded vehicle now has its real reflection
 - [x] Real tyre tread and see-through glass on all 41 (older versions kept under the git tag `before-garages`)
 - [x] Showroom: model, baked lighting, floor reflections
 - [x] Toyota Sequoia, confirmed running well on the iPhone; since changed from a 2001 to a 2003, with new wheels, lamps and badges

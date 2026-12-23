@@ -183,13 +183,13 @@ LABEL = mat("label", (0.58, 0.57, 0.53), 0.6)
 TAPE = mat("tape", (0.50, 0.37, 0.20), 0.35)
 CONE = mat("cone", (0.60, 0.10, 0.012), 0.5)
 for m in (STEEL, DARK):
-    age(m, 0.55, 0.55, 0.5)
+    age(m, 0.25 if NIGHT else 0.55, 0.55, 0.5)                   # the night garage is kept cleaner
 for m in (RED, BLUE):
     age(m, 0.5, 0.5, 0.8, 0.35)
 age(YELLOW, 0.6, 0.5, 0.7, 0.35)
 age(HAZARD, 0.6, 0.4, 0.8, 0.5)
 age(BLACK, 0.2, 0.45, 0.35, 0.10)
-age(WHITE, 0.55, 0.3, 0.2, 0.15)
+age(WHITE, 0.16 if NIGHT else 0.55, 0.3, 0.2, 0.15)
 age(ALLOY, 0.5, 0.3, 0.0, 0.3, metal=1.0)
 age(RUBBER, 0.2, 0.5, 0.0, 0.10, bump=0.002)
 age(WOOD, 0.6, 0.35, 0.0, 0.3, bump=0.004)
@@ -197,7 +197,7 @@ age(CARD, 0.45, 0.30, 0.0, 0.10, bump=0.003, vary=0.28)
 age(LABEL, 0.35, 0.0, 0.0, 0.1, vary=0.15)
 age(TAPE, 0.3, 0.2, 0.0, 0.1)
 age(CONE, 0.6, 0.4, 0.0, 0.4)
-age(CLAD, 0.5, 0.0, 0.2, 0.2)
+age(CLAD, 0.2 if NIGHT else 0.5, 0.0, 0.2, 0.2)
 age(BRICK, 0.32, 0.0, 0.25, 0.15, bricks=True)
 for m in CLOTH:
     age(m, 0.14, 0.40, 0.0, 0.0, bump=0.012)
@@ -783,6 +783,7 @@ def night():
     jack(b + 1.0, 3.35, 2.7)
     chest(c + 1.0, 4.55, -0.04, BLACK, 1.35)
     tyres(c - 0.98, 4.50, 3); tyres(c - 1.68, 4.62, 5)
+    wheel(a - 1.05, 4.32, 0.2, -0.22, "five"); wheel(c - 1.38, 4.02, 0.15, -0.24, "twin")
     crate(c + 2.15, 4.75, 0.0, 0.1); crate(c + 2.13, 4.73, 0.34, 0.0, RED)
     bottle(b - 1.72, 4.75); cone(a + 0.55, 3.0); cone(c - 0.55, 2.85)
     # softboxes over the vehicles: they shape the paint but are out of the picture
@@ -893,7 +894,7 @@ def seen(ob, *others):
         F += [tuple(len(V) + i for i in q.vertices) for q in o.data.polygons]
         V += [v.co.copy() for v in o.data.vertices]
     tree = BVHTree.FromPolygons(V, F)
-    eyes = [Vector((dx, -8.0, z)) for z in (1.4, 2.3, 3.3) for dx in (0, -5, 5, -10, 10, -15, 15)] + [Vector((dx, -8.0, -2.0)) for dx in (0, -6, 6)]
+    eyes = [Vector((dx, -8.0, z)) for z in (1.4, 2.3, 3.3) for dx in (0, -5, 5, -10, 10, -15, 15)] + [Vector((dx, -8.0, z)) for z in (-1.4, -2.8) for dx in (0, -6, 6, -12, 12)]
     keep = np.zeros(len(ob.data.polygons), bool)
     for q in ob.data.polygons:
         c, corners = q.center, [ob.data.vertices[i].co for i in q.vertices]
