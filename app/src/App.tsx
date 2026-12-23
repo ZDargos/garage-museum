@@ -262,7 +262,7 @@ function Specs({ car }: { car: Vehicle }) {
     <>
       <div className="drive">
         <DriveIcon drive={car.drive} />
-        <span>{{ RWD: 'Rear-wheel drive', FWD: 'Front-wheel drive', AWD: 'Four-wheel drive', Chain: 'Chain drive' }[car.drive]}</span>
+        <span>{{ RWD: 'Rear-wheel drive', FWD: 'Front-wheel drive', AWD: 'Four-wheel drive', Chain: 'Chain drive', Shaft: 'Shaft drive' }[car.drive]}</span>
       </div>
       <dl className="rows">
         {car.specs.map((s) => (
@@ -278,7 +278,7 @@ function Specs({ car }: { car: Vehicle }) {
 }
 
 function DriveIcon({ drive }: { drive: Vehicle['drive'] }) {
-  if (drive === 'Chain')
+  if (drive === 'Chain' || drive === 'Shaft')
     return (
       <svg viewBox="0 0 64 28" aria-hidden="true">
         <path d="M14 14h36" stroke="currentColor" strokeWidth="3" />

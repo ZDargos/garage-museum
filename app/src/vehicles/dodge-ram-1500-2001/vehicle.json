@@ -1,0 +1,45 @@
+{
+  "order": 14,
+  "year": 2001,
+  "make": "Dodge",
+  "model": "Ram 1500 Quad Cab Long Bed",
+  "category": "Full-size pickup",
+  "drive": "RWD",
+  "yaw": 0.8,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "230 hp",
+      "amount": 0.46
+    },
+    {
+      "label": "Torque",
+      "value": "300 lb-ft",
+      "amount": 0.6
+    },
+    {
+      "label": "Engine",
+      "value": "5.2 L V8"
+    },
+    {
+      "label": "Wheelbase",
+      "value": "154.7 in"
+    },
+    {
+      "label": "Weight",
+      "value": "4,950 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "1.5 years"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Dodge Ram 1500",
+    "author": "David_Holiday",
+    "url": "https://sketchfab.com/3d-models/dodge-ram-1500-5b3898052ca64641ab1857a638551039",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Bed and wheelbase lengthened, rear doors added, bull bar, roll bar and side steps removed, repainted."
+  }
+}

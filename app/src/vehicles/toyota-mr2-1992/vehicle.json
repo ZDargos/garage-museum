@@ -1,0 +1,40 @@
+{
+  "order": 7,
+  "year": 1992,
+  "make": "Toyota",
+  "model": "MR2",
+  "category": "Mid-engine sports car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "130 hp (Turbo: 200)",
+      "amount": 0.26
+    },
+    {
+      "label": "Torque",
+      "value": "140 lb-ft",
+      "amount": 0.28
+    },
+    {
+      "label": "Engine",
+      "value": "2.2 L inline four"
+    },
+    {
+      "label": "Weight",
+      "value": "2,599 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "10 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Toyota MR2 SW20 Rev 2 (1993)",
+    "author": "Nominous (@nominous)",
+    "url": "https://sketchfab.com/3d-models/toyota-mr2-sw20-rev-2-1993-2f371671ca984abea31e0f851e62918b",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Simplified, front lip removed, new materials and tyres."
+  }
+}

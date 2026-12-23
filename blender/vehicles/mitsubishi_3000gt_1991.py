@@ -60,9 +60,9 @@ def one_wheel(wheels):
     return w
 
 
-def build(root, mat):
+def build(root, mat, paint=RED):
     import mitsubishi_3000gt_1995 as second_gen
-    body, lamps, window, wheels = parts(root, mat)
+    body, lamps, window, wheels = parts(root, mat, paint)
     c, u = body.P[body.F].mean(1), body.U[body.F].mean(1)
     cabin = (u[:, 0] < 0.14) & (u[:, 1] > 0.68) & (u[:, 1] < 0.78) & (c[:, 2] > 0.3)
     pick = lambda m: Soup(body.P, body.N, body.F[m], body.U).compact()

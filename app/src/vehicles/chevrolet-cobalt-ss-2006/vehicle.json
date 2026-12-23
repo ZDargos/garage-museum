@@ -1,0 +1,40 @@
+{
+  "order": 9,
+  "year": 2006,
+  "make": "Chevrolet",
+  "model": "Cobalt SS",
+  "category": "Sport compact",
+  "drive": "FWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "205 hp",
+      "amount": 0.41
+    },
+    {
+      "label": "Torque",
+      "value": "200 lb-ft",
+      "amount": 0.4
+    },
+    {
+      "label": "Engine",
+      "value": "2.0 L supercharged four"
+    },
+    {
+      "label": "Weight",
+      "value": "2,991 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "5 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Pontiac G5",
+    "author": "David_Holiday",
+    "url": "https://sketchfab.com/3d-models/pontiac-g5-14c7c5d33a264a9c8de921aa77487941",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Pontiac G5: new grille, badges, rear wing and tyres, body rounded off and repainted."
+  }
+}

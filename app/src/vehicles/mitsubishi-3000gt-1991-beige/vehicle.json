@@ -1,0 +1,36 @@
+{
+  "order": 10,
+  "year": 1991,
+  "make": "Mitsubishi",
+  "model": "3000GT",
+  "category": "Grand tourer",
+  "drive": "FWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "222 hp",
+      "amount": 0.44
+    },
+    {
+      "label": "Engine",
+      "value": "3.0 L V6"
+    },
+    {
+      "label": "Wheelbase",
+      "value": "97.2 in"
+    }
+  ],
+  "ownership": {
+    "owned": "1 year",
+    "color": "Beige"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Mitsubish GTO",
+    "author": "jeevanpattar",
+    "url": "https://sketchfab.com/3d-models/mitsubish-gto-d6e7bdf4f3234fba8c1f131ac276557a",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Repainted beige, GTO lettering removed, cabin mirrored to left-hand drive. Door mirrors from \"1999 Mitsubishi 3000gt\" by Randomness (@throwbackthursdaymodels) (CC BY 4.0)."
+  }
+}

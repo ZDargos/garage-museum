@@ -1,0 +1,43 @@
+{
+  "order": 8,
+  "year": 1999,
+  "make": "Kawasaki",
+  "model": "Ninja ZX-7R",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 120 hp",
+      "amount": 0.24
+    },
+    {
+      "label": "Torque",
+      "value": "58 lb-ft",
+      "amount": 0.12
+    },
+    {
+      "label": "Engine",
+      "value": "748 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "448 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "2 years"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Honda VFR 400",
+    "author": "ROY (@roy.3dartist)",
+    "url": "https://sketchfab.com/3d-models/honda-vfr-400-2c5b7dfb22e94b3cbdd6abcba9aea222",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Honda VFR400: rescaled, repainted, Kawasaki lettering and a new chain added, silencer moved."
+  }
+}

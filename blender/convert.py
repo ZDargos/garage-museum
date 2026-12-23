@@ -1,9 +1,10 @@
 """Helpers for turning a downloaded model into an app vehicle: loading, repainting textures, rounding off
 low-polygon bodies, and road tyres."""
 import os
+import bmesh
 import bpy
 import numpy as np
-from meshkit import Soup, faced, join, lathe, to_object
+from meshkit import Soup, faced, join, lathe, sweep, to_object
 
 
 def load(root, folder, turn=0):
@@ -86,6 +87,40 @@ def sample(px, uv):
     return px[(uv[:, 1] % 1 * h).astype(int) % h, (uv[:, 0] % 1 * w).astype(int) % w]
 
 
+def recolour(mat, name, base, rgb):
+    """mat[name] = a copy of mat[base] in another colour (linear)."""
+    mat[name] = mat[base].copy()
+    mat[name].name = name
+    next(n for n in mat[name].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (*rgb, 1)
+
+
+def decal(text, y, z, length, slope, tree, side):
+    """Lettering laid on the left (side 1) or right (-1) of the body in tree, centred at (y, z)."""
+    c = bpy.data.curves.new(text, "FONT")
+    c.body, c.font = text, bpy.data.fonts.load(r"C:\Windows\Fonts\arialbi.ttf")
+    o = bpy.data.objects.new(text, c)
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    bm = bmesh.new()
+    bm.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=2, use_grid_fill=True)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.verts.index_update()
+    V, F = np.array([v.co[:2] for v in bm.verts]), np.array([[v.index for v in f.verts] for f in bm.faces])
+    bm.free()
+    bpy.data.objects.remove(o)
+    lo, hi = V.min(0), V.max(0)
+    u, v = ((V - (lo + hi) / 2) / (hi[0] - lo[0]) * length).T
+    P, N, ok = np.zeros((len(V), 3)), np.zeros((len(V), 3)), np.zeros(len(V), bool)
+    for i, (a, b) in enumerate(zip(y + u * side, z + v + u * slope)):
+        p, n, *_ = tree.ray_cast((side, a, b), (-side, 0, 0))
+        if p:
+            n = np.array(n) * (1 if n[0] * side > 0 else -1)
+            P[i], N[i], ok[i] = np.array(p) + n * 0.0015, n, True
+    return faced(Soup(P, N, F[ok[F].all(1) & (np.ptp(P[F][..., 0], axis=1) < 0.02)])).compact()
+
+
 # --- shapes ---------------------------------------------------------------------------------
 
 def rounder(s, times=1, bulge=0.7):
@@ -108,6 +143,18 @@ def rounder(s, times=1, bulge=0.7):
         ab, bc, ca = n + np.arange(m), n + m + np.arange(m), n + 2 * m + np.arange(m)
         T = np.concatenate([np.stack(q, 1) for q in ((F[:, 0], ab, ca), (ab, F[:, 1], bc), (ca, bc, F[:, 2]), (ab, bc, ca))])
         s = Soup(np.concatenate([P, bent]), np.concatenate([N, nn]), T, np.concatenate([U, (U[a] + U[b]) / 2]) if s.U is not None else None)
+    return s
+
+
+def finer(s, size=0.10):
+    """Splits large flat triangles, so the baked shading of a door gap does not smear across the whole door."""
+    for _ in range(4):
+        q = s.P[s.F]
+        big = np.linalg.norm(q - np.roll(q, 1, 1), axis=2).max(1) > size
+        if not big.any():
+            break
+        part = lambda k: Soup(s.P, s.N, s.F[k], s.U).compact()
+        s = join(part(~big), rounder(part(big), bulge=0)) if not big.all() else rounder(s, bulge=0)
     return s
 
 
@@ -143,11 +190,33 @@ def housings(axles, x, radius, height, width=0.30):
     return join(*out)
 
 
+def wing(half, y, z, chord, foot, legs):
+    """A slightly bowed rear wing at height z, on two legs that stand on height `foot`, `legs` from the middle."""
+    x = np.linspace(-half, half, 41)
+    bow = (x / half) ** 2
+    blade = np.array([(0.50, 0.0), (0.38, 0.10), (0.10, 0.15), (-0.50, 0.13), (-0.50, 0.08), (0.05, 0.0), (0.38, -0.05)]) * chord
+    out = [sweep(np.stack([x, y - 0.05 * bow, z - 0.015 * bow], 1), blade)]
+    side = np.array([(0.012, 0.36), (0.012, -0.36), (-0.012, -0.36), (-0.012, 0.36)]) * (1, chord)
+    for sx in (1, -1):
+        up = np.linspace(foot, z + 0.02 * chord, 6)
+        out.append(sweep(np.stack([0 * up + sx * legs, 0 * up + y - 0.03, up], 1), side, up=(0, 1, 0)))
+    return join(*out)
+
+
+def wheels(add, axles, height, *pieces):
+    """pieces: (material, soup centred on the axle and facing left, distance from the middle of the car)."""
+    for i, (material, s, x) in enumerate(pieces):
+        for sx in (1, -1):
+            q = s if sx > 0 else s.mirrored()
+            for j, y in enumerate(axles):
+                add(f"wheel{i}{sx}{j}", material, Soup(q.P + (sx * x, y, height), q.N, q.F, q.U))
+
+
 def adder(mat):
     out = []
 
     def add(name, material, *soups):
-        soups = [s for s in soups if len(s.F)]
+        soups = [finer(s) if material == "paint" else s for s in soups if len(s.F)]
         if soups:
             out.append(to_object(name, join(*soups), mat[material]))
     return out, add

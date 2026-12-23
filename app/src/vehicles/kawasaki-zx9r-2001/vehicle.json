@@ -1,0 +1,43 @@
+{
+  "order": 12,
+  "year": 2001,
+  "make": "Kawasaki",
+  "model": "Ninja ZX-9R",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 142 hp",
+      "amount": 0.28
+    },
+    {
+      "label": "Torque",
+      "value": "74 lb-ft",
+      "amount": 0.15
+    },
+    {
+      "label": "Engine",
+      "value": "899 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "403 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "1 year"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Honda VFR 800F",
+    "author": "clidey71",
+    "url": "https://sketchfab.com/3d-models/honda-vfr-800f-3ee36c80f8454e68ae8a9377da45d235",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Honda VFR800F: simplified, repainted, Honda markings removed, Kawasaki lettering added."
+  }
+}

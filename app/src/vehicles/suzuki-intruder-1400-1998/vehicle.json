@@ -1,0 +1,43 @@
+{
+  "order": 15,
+  "year": 1998,
+  "make": "Suzuki",
+  "model": "Intruder 1400",
+  "category": "Cruiser motorcycle",
+  "drive": "Shaft",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 60 hp",
+      "amount": 0.12
+    },
+    {
+      "label": "Torque",
+      "value": "77 lb-ft",
+      "amount": 0.15
+    },
+    {
+      "label": "Engine",
+      "value": "1,360 cc V-twin"
+    },
+    {
+      "label": "Gearbox",
+      "value": "5-speed"
+    }
+  ],
+  "ownership": {
+    "owned": "2 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Yamaha XV1000",
+    "author": "RusikMDLR (@RusikBBK)",
+    "url": "https://sketchfab.com/3d-models/yamaha-xv1000-add986d4e12240d197482ebba4068160",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Yamaha XV1000: rescaled, painted, backrest removed."
+  }
+}

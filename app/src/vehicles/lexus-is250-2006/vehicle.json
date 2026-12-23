@@ -1,0 +1,40 @@
+{
+  "order": 11,
+  "year": 2006,
+  "make": "Lexus",
+  "model": "IS 250",
+  "category": "Sport sedan",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "204 hp",
+      "amount": 0.41
+    },
+    {
+      "label": "Torque",
+      "value": "185 lb-ft",
+      "amount": 0.37
+    },
+    {
+      "label": "Engine",
+      "value": "2.5 L V6"
+    },
+    {
+      "label": "Weight",
+      "value": "3,435 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "3 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Lexus IS250 MK2 2005-2013",
+    "author": "Merc_TV (@szymonpasterczyk)",
+    "url": "https://sketchfab.com/3d-models/lexus-is250-mk2-2005-2013-faf4d531105b4a6d961214646344cb0f",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled and repainted, new materials, tyres and brakes."
+  }
+}

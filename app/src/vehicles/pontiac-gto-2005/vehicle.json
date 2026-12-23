@@ -1,0 +1,40 @@
+{
+  "order": 13,
+  "year": 2005,
+  "make": "Pontiac",
+  "model": "GTO",
+  "category": "Muscle car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "400 hp",
+      "amount": 0.8
+    },
+    {
+      "label": "Torque",
+      "value": "400 lb-ft",
+      "amount": 0.8
+    },
+    {
+      "label": "Engine",
+      "value": "6.0 L V8"
+    },
+    {
+      "label": "Weight",
+      "value": "3,725 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "6 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Pontiac GTO 2004-2006",
+    "author": "Merc_TV (@szymonpasterczyk)",
+    "url": "https://sketchfab.com/3d-models/pontiac-gto-2004-2006-18d92a999e6343bc8204c279cccd5d7d",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled and repainted, new materials and tyres. Wheels from \"Toyota MR2 SW20 Rev 2 (1993)\" by Nominous (CC BY 4.0)."
+  }
+}
