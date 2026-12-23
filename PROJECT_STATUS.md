@@ -2,6 +2,8 @@
 
 Updated 23 December 2026.
 
+**Live:** https://zdargos.github.io/garage-museum/
+
 **Working:** a Forza-style showroom with a 2001 Toyota Sequoia, as an installable web app.
 
 ## Checked, on a PC browser at iPhone size (852 × 393 and 393 × 852)
@@ -11,6 +13,7 @@ Updated 23 December 2026.
 - Portrait: the interface turns sideways and touch directions follow
 - Switching vehicles six times leaves memory use unchanged (tested with a temporary copy)
 - With the server switched off, the app opens from its own storage, vehicle included
+- The published site in Microsoft Edge: saved itself, then opened after a restart with no internet
 
 ## Not checked
 
