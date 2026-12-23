@@ -1,0 +1,24 @@
+{
+  "order": 2,
+  "year": 2000,
+  "make": "Toyota",
+  "model": "Celica GTS",
+  "category": "Sport coupe",
+  "drive": "FWD",
+  "specs": [
+    { "label": "Power", "value": "180 hp", "amount": 0.36 },
+    { "label": "Torque", "value": "133 lb-ft", "amount": 0.27 },
+    { "label": "Engine", "value": "1.8 L 4-cylinder" },
+    { "label": "Wheelbase", "value": "102.4 in" },
+    { "label": "Length", "value": "170.5 in" }
+  ],
+  "ownership": { "owned": "Under 6 months" },
+  "notes": "",
+  "credit": {
+    "title": "2002 Toyota Celica",
+    "author": "iammoney45",
+    "url": "https://sketchfab.com/3d-models/2002-toyota-celica-9cb69481170c498b8c97d40e6d54ce13",
+    "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled, with new paint, materials, tyres, brakes and wheel wells."
+  }
+}

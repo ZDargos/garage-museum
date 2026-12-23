@@ -1,0 +1,24 @@
+{
+  "order": 4,
+  "year": 1991,
+  "make": "Mitsubishi",
+  "model": "3000GT VR-4",
+  "category": "Grand tourer",
+  "drive": "AWD",
+  "specs": [
+    { "label": "Power", "value": "300 hp", "amount": 0.6 },
+    { "label": "Torque", "value": "307 lb-ft", "amount": 0.61 },
+    { "label": "Engine", "value": "3.0 L twin-turbo V6" },
+    { "label": "Gearbox", "value": "5-speed manual" },
+    { "label": "Wheelbase", "value": "97.2 in" }
+  ],
+  "ownership": { "owned": "8 months", "color": "Red" },
+  "notes": "",
+  "credit": {
+    "title": "Mitsubish GTO",
+    "author": "jeevanpattar",
+    "url": "https://sketchfab.com/3d-models/mitsubish-gto-d6e7bdf4f3234fba8c1f131ac276557a",
+    "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Repainted red, GTO lettering removed, cabin mirrored to left-hand drive. Door mirrors from \"1999 Mitsubishi 3000gt\" by Randomness (@throwbackthursdaymodels) (CC BY 4.0)."
+  }
+}

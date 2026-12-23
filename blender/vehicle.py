@@ -35,6 +35,7 @@ LOOK = {
     "rubber":    ((0.026, 0.026, 0.027), 0.0, 0.74, 0.0, 1.0),
     "glass":     ((0.010, 0.014, 0.013), 0.0, 0.03, 0.0, 0.42),
     "privacy":   ((0.004, 0.005, 0.005), 0.0, 0.03, 0.0, 0.84),
+    "tint":      ((0.006, 0.007, 0.008), 0.0, 0.03, 0.0, 1.0),   # for models without a cabin
     "lens_clear": ((0.30, 0.31, 0.32),   0.0, 0.03, 0.0, 0.10),
     "lens_red":  ((0.30, 0.004, 0.003),  0.0, 0.08, 1.0, 1.0),
     "lens_amber": ((0.62, 0.17, 0.01),   0.0, 0.25, 0.0, 1.0),
@@ -107,7 +108,13 @@ def room_light():
 
 
 mats = {k: material(k, v) for k, v in LOOK.items()}
-obs = importlib.import_module(script).build(ROOT, mats)
+recipe = importlib.import_module(script)
+if hasattr(recipe, "PAINT"):  # (colour, metallic, roughness)
+    b = next(n for n in mats["paint"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value, b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value = (*recipe.PAINT[0], 1), *recipe.PAINT[1:]
+# distance and height the preview and thumbnail cameras aim from; motorcycles need to be closer and lower
+DIST, AIM = getattr(recipe, "VIEW", (14, 0.93))
+obs = recipe.build(ROOT, mats)
 tris = sum(len(o.data.polygons) for o in obs)
 V = np.concatenate([np.array([v.co[:] for v in o.data.vertices]) for o in obs])
 print("VEHICLE triangles", tris, "size m", (V.max(0) - V.min(0)).round(3).tolist(), "min", V.min(0).round(3).tolist())
@@ -119,14 +126,14 @@ if mode == "preview":
     bpy.ops.mesh.primitive_plane_add(size=30)
     bpy.context.object.data.materials.append(material("ground", ((0.12, 0.12, 0.12), 0, 0.5, 0, 1)))
     for n, y, p, d in (("front", 0.85, 0.13, 11), ("rear", 2.45, 0.16, 11), ("quarter", 1.95, 0.22, 6.5), ("nose", 0.45, 0.1, 6)):
-        camera(y, p, d)
+        camera(y, p, d * DIST / 14, aim=AIM * 0.92)
         render(os.path.join(OUT, f"{folder}-{n}.png"), 1300, 620)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, f"{folder}.blend"))
     print("PREVIEW done")
     sys.exit(0)
 
 # --- ambient occlusion into vertex colours ---
-glass = {m.name for m in mats.values() if m.use_backface_culling is False}
+glass = {m.name for m in mats.values() if m.surface_render_method == "BLENDED"}
 solid = [o for o in obs if o.data.materials[0].name not in glass]
 clear = [o for o in obs if o not in solid]
 bpy.ops.object.select_all(action="DESELECT")
@@ -192,7 +199,7 @@ sc.render.film_transparent = True
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.exposure = 0.35
 sc.render.image_settings.color_mode = "RGBA"
-camera(math.pi / 2, 0.05, 14, 74, 0.93)
+camera(math.pi / 2, 0.05, DIST, 74, AIM)
 render(os.path.join(APP, "thumb.webp"), 480, 208, "WEBP")
 
 # --- one mesh per material, so the phone draws the vehicle in a handful of calls ---
@@ -209,7 +216,8 @@ for name, group in groups.items():
         bpy.ops.object.join()
     group[0].name = name
 bpy.ops.object.select_all(action="SELECT")
+groups_left = lambda: [o for o in sc.objects if o.type == "MESH"]
 raw = os.path.join(OUT, f"{folder}.glb")
-bpy.ops.export_scene.gltf(filepath=raw, export_format="GLB", use_selection=True, export_yup=True, export_texcoords=False,
+bpy.ops.export_scene.gltf(filepath=raw, export_format="GLB", use_selection=True, export_yup=True, export_texcoords=any(o.data.uv_layers for o in groups_left()),
                           export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False)
 print("EXPORT", raw, os.path.getsize(raw) // 1024, "KB")

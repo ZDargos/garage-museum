@@ -12,9 +12,12 @@ export type VehicleInfo = {
   drive: 'RWD' | 'FWD' | 'AWD' | 'Chain'
   /** starting angle in radians, when the default three-quarter view does not flatter it */
   yaw?: number
+  /** camera distance and aim height in metres, for vehicles much smaller than a car */
+  dist?: number
+  aim?: number
   /** amount is the bar's fill from 0 to 1; leave it out for plain text */
   specs: { label: string; value: string; amount?: number }[]
-  ownership: { owner?: string; acquired?: string; mileage?: string; color?: string; status?: string }
+  ownership: { owner?: string; acquired?: string; owned?: string; mileage?: string; color?: string; status?: string }
   notes?: string
   credit: { title: string; author: string; url: string; license: string; licenseUrl: string; changes: string }
 }

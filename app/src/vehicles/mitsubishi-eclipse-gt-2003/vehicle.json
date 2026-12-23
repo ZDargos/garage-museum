@@ -1,0 +1,24 @@
+{
+  "order": 5,
+  "year": 2003,
+  "make": "Mitsubishi",
+  "model": "Eclipse GT",
+  "category": "Sport coupe",
+  "drive": "FWD",
+  "specs": [
+    { "label": "Power", "value": "200 hp", "amount": 0.4 },
+    { "label": "Torque", "value": "205 lb-ft", "amount": 0.41 },
+    { "label": "Engine", "value": "3.0 L V6" },
+    { "label": "Wheelbase", "value": "100.8 in" },
+    { "label": "Length", "value": "176.8 in" }
+  ],
+  "ownership": { "owned": "3 weeks" },
+  "notes": "",
+  "credit": {
+    "title": "2003 mitsubishi eclipse",
+    "author": "zairiq-zairiq-123-pixar-cars-bfdi (@zairiqzairiqpixarcarsbfdi)",
+    "url": "https://sketchfab.com/3d-models/2003-mitsubishi-eclipse-6b06480bdc7144a8b03a572041408138",
+    "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Body rounded off and repainted, badge and plate edited, new tyres, brakes and wheel wells."
+  }
+}

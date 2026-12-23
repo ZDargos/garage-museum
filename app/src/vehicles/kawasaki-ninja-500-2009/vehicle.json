@@ -1,0 +1,27 @@
+{
+  "order": 6,
+  "year": 2009,
+  "make": "Kawasaki",
+  "model": "Ninja 500",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1.0,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    { "label": "Power", "value": "About 50 to 60 hp" },
+    { "label": "Engine", "value": "498 cc parallel twin" },
+    { "label": "Gearbox", "value": "6-speed" },
+    { "label": "Wheelbase", "value": "56.5 in" },
+    { "label": "Seat height", "value": "30.5 in" }
+  ],
+  "ownership": { "owned": "3 weeks" },
+  "notes": "",
+  "credit": {
+    "title": "Honda CBR 600 F2 - 1991",
+    "author": "S.York-Designs (@sebastianyorkdesigns)",
+    "url": "https://sketchfab.com/3d-models/honda-cbr-600-f2-1991-155034cdf4064951ae67e95e67719ea9",
+    "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Honda CBR600F2: simplified, repainted, Honda markings removed, Kawasaki lettering and a second silencer added."
+  }
+}

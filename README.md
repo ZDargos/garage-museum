@@ -51,9 +51,10 @@ The last three come from the Blender pipeline:
 
 1. Put the downloaded original in `assets/original/` (it is not committed) and record it in `docs/ASSETS.md`.
 2. Write `blender/vehicles/<name>.py` with `build(root, materials)` that returns the objects: metres, Z up, front towards -Y. `toyota_sequoia_2001.py` is a full example; a model that is already good only needs scaling, centring and materials from the palette in `blender/vehicle.py`.
-3. Run `blender\build-vehicle.ps1 <name> <id>`.
+   Helpers for scaling, repainting textures and adding tyres are in `blender/convert.py`. Set `PAINT` in the script for the vehicle's own colour.
+3. Run `blender\build-vehicle.ps1 <name> <id>`, adding `-Simplify` for models over about 150,000 triangles.
 
-Motorcycles work the same way; use `"drive": "Chain"`. Aim for under 300,000 triangles and 3 MB per vehicle.
+Motorcycles work the same way; use `"drive": "Chain"`, and copy `dist` and `aim` from the Ninja so the camera moves closer. Aim for under 300,000 triangles and 3 MB per vehicle.
 
 Ownership details and notes are plain text in `vehicle.json`. The site is public, so leave out anything private.
 

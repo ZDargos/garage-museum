@@ -4,7 +4,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export type Quality = 'high' | 'saver'
-export type VehicleAssets = { model: string; shadow: string; yaw?: number }
+export type VehicleAssets = { model: string; shadow: string; yaw?: number; dist?: number; aim?: number }
 
 const base = import.meta.env.BASE_URL + 'showroom/'
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -14,8 +14,8 @@ const PROFILE = {
   high: { ratio: 2, mirror: 0.5, aniso: 8 },
   saver: { ratio: 1.25, mirror: 0.25, aniso: 2 },
 }
-const VIEW = { yaw: 0.92, pitch: 0.12, dist: 9.2 }
-const LIMIT = { pitch: [0.03, 0.42], dist: [4.2, 9.8] }
+const VIEW = { yaw: 0.92, pitch: 0.12, dist: 9.2, aim: 0.88 }
+const LIMIT = { pitch: [0.03, 0.42], dist: [0.46, 1.065] } // dist: times the starting distance
 const SHADOW_SIZE = 8 // metres covered by a vehicle's baked floor shadow; must match blender/vehicle.py
 
 async function bakedMap(name: string) {
@@ -81,6 +81,7 @@ export class Showroom {
   }
   private now = { ...VIEW, dist: VIEW.dist + 1.6, inset: 0, lift: 0 }
   private goal = { ...VIEW, inset: 0, lift: 0 }
+  private home = VIEW
   private spin = 0
   private idle = true
   private size = { w: 1, h: 1 }
@@ -198,9 +199,10 @@ export class Showroom {
       } else if (mesh.geometry.hasAttribute('color')) useVertexAO(m)
     })
     this.car.add(model.scene)
-    this.now.yaw = (v.yaw ?? VIEW.yaw) - 0.7
-    this.now.dist = VIEW.dist + 1.2
-    Object.assign(this.goal, VIEW, { yaw: v.yaw ?? VIEW.yaw })
+    const { yaw = VIEW.yaw, dist = VIEW.dist, aim = VIEW.aim } = v
+    this.home = { ...VIEW, yaw, dist, aim }
+    Object.assign(this.now, { yaw: yaw - 0.7, dist: dist * 1.13, aim })
+    Object.assign(this.goal, this.home)
     await this.renderer.compileAsync(this.scene, this.camera)
     this.wake()
   }
@@ -223,11 +225,12 @@ export class Showroom {
     this.wake()
   }
   zoom(factor: number) {
-    this.goal.dist = THREE.MathUtils.clamp(this.goal.dist * factor, LIMIT.dist[0], LIMIT.dist[1])
+    this.goal.dist = THREE.MathUtils.clamp(this.goal.dist * factor, LIMIT.dist[0] * this.home.dist, LIMIT.dist[1] * this.home.dist)
     this.wake()
   }
   reset() {
-    Object.assign(this.goal, VIEW, { yaw: VIEW.yaw + Math.round((this.goal.yaw - VIEW.yaw) / (2 * Math.PI)) * 2 * Math.PI })
+    const turns = Math.round((this.goal.yaw - this.home.yaw) / (2 * Math.PI))
+    Object.assign(this.goal, this.home, { yaw: this.home.yaw + turns * 2 * Math.PI })
     this.wake()
   }
 
@@ -282,11 +285,10 @@ export class Showroom {
   }
 
   private draw() {
-    const { yaw, pitch, dist, inset, lift } = this.now
+    const { yaw, pitch, dist, aim, inset, lift } = this.now
     const { renderer, camera, mirrorCam, floor } = this
     this.car.rotation.y = yaw
     this.floorUniforms.carYaw.value = yaw
-    const aim = 0.88
     camera.position.set(0, aim + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
     camera.lookAt(0, aim, 0)
     camera.updateProjectionMatrix()

@@ -1,6 +1,7 @@
 # Builds one vehicle for the app: Blender export, then compression.
-#   blender\build-vehicle.ps1 toyota_sequoia_2001 toyota-sequoia-2001
-param([Parameter(Mandatory)][string]$Script, [Parameter(Mandatory)][string]$Folder,
+#   blender\build-vehicle.ps1 toyota_sequoia_2001 toyota-sequoia-2001 -Simplify
+# -Simplify is for models over about 150,000 triangles (Sequoia, Ninja). On lighter ones it smears shading across flat panels.
+param([Parameter(Mandatory)][string]$Script, [Parameter(Mandatory)][string]$Folder, [switch]$Simplify,
       [string]$Blender = "$env:USERPROFILE\Tools\Blender\Blender Foundation\Blender 5.3\blender.exe")
 $root = Split-Path $PSScriptRoot
 $out = "$PSScriptRoot\out"
@@ -11,8 +12,14 @@ $cli = "$root\app\node_modules\@gltf-transform\cli\bin\cli.js"
 if ($LASTEXITCODE) { throw 'Blender failed' }
 node $cli weld "$out\$Folder.glb" "$out\$Folder.weld.glb" | Out-Null
 if ($LASTEXITCODE) { throw 'weld failed' }
-node $cli simplify "$out\$Folder.weld.glb" "$out\$Folder.small.glb" --ratio 0.6 --error 0.0002 | Out-Null
-if ($LASTEXITCODE) { throw 'simplify failed' }
-node $cli meshopt "$out\$Folder.small.glb" "$root\app\src\vehicles\$Folder\model.glb" | Out-Null
+$mesh = "$out\$Folder.weld.glb"
+if ($Simplify) {
+  node $cli simplify $mesh "$out\$Folder.small.glb" --ratio 0.6 --error 0.0002 | Out-Null
+  if ($LASTEXITCODE) { throw 'simplify failed' }
+  $mesh = "$out\$Folder.small.glb"
+}
+node $cli webp $mesh "$out\$Folder.webp.glb" --quality 88 | Out-Null
+if ($LASTEXITCODE) { throw 'texture compression failed' }
+node $cli meshopt "$out\$Folder.webp.glb" "$root\app\src\vehicles\$Folder\model.glb" | Out-Null
 if ($LASTEXITCODE) { throw 'compression failed' }
 Get-ChildItem "$root\app\src\vehicles\$Folder" | Select-Object Name, Length

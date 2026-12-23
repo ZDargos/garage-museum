@@ -7,10 +7,12 @@ from mathutils.geometry import delaunay_2d_cdt
 
 
 class Soup:
-    """Triangles with one normal per vertex."""
+    """Triangles with one normal per vertex, and texture coordinates U when the source has them.
+    Mirroring, picking faces and joining keep U; clip and reshaded drop it."""
 
-    def __init__(self, P, N, F):
+    def __init__(self, P, N, F, U=None):
         self.P, self.N, self.F = np.asarray(P, float).reshape(-1, 3), np.asarray(N, float).reshape(-1, 3), np.asarray(F, int).reshape(-1, 3)
+        self.U = U
 
     @staticmethod
     def of(ob):
@@ -24,7 +26,12 @@ class Soup:
         me.vertices.foreach_get("co", co)
         f = np.empty(len(me.loop_triangles) * 3, int)
         me.loop_triangles.foreach_get("loops", f)
-        return Soup(co.reshape(-1, 3)[vi], n.reshape(-1, 3), f)
+        U = None
+        if me.uv_layers.active:
+            U = np.empty(nl * 2)
+            me.uv_layers.active.uv.foreach_get("vector", U)
+            U = U.reshape(-1, 2)
+        return Soup(co.reshape(-1, 3)[vi], n.reshape(-1, 3), f, U)
 
     def reshaded(self, crease=40, passes=30):
         """New smooth normals: hard edges above `crease` degrees stay, facets inside a surface are ironed out."""
@@ -54,15 +61,15 @@ class Soup:
         return Soup(P, N, F)
 
     def copy(self):
-        return Soup(self.P.copy(), self.N.copy(), self.F.copy())
+        return Soup(self.P.copy(), self.N.copy(), self.F.copy(), self.U)
 
     def mapped(self, fn):
         """Moves points; keeps normals (for gentle remaps)."""
-        return Soup(fn(self.P.copy()), self.N, self.F)
+        return Soup(fn(self.P.copy()), self.N, self.F, self.U)
 
     def faces(self, keep):
         """keep: function of triangle centroids (n,3) -> bool"""
-        return Soup(self.P, self.N, self.F[keep(self.P[self.F].mean(1))])
+        return Soup(self.P, self.N, self.F[keep(self.P[self.F].mean(1))], self.U)
 
     def parts(self):
         """Connected pieces, joining vertices that share a position."""
@@ -79,11 +86,11 @@ class Soup:
                 break
             lab = new
         L = lab[T[:, 0]]
-        return [Soup(self.P, self.N, self.F[L == i]).compact() for i in np.unique(L)]
+        return [Soup(self.P, self.N, self.F[L == i], self.U).compact() for i in np.unique(L)]
 
     def compact(self):
         u, inv = np.unique(self.F, return_inverse=True)
-        return Soup(self.P[u], self.N[u], inv.reshape(-1, 3))
+        return Soup(self.P[u], self.N[u], inv.reshape(-1, 3), None if self.U is None else self.U[u])
 
     def box(self):
         q = self.P[np.unique(self.F)]
@@ -131,26 +138,39 @@ class Soup:
 
     def mirrored(self):
         s = np.array([-1, 1, 1])
-        return Soup(self.P * s, self.N * s, self.F[:, ::-1])
+        return Soup(self.P * s, self.N * s, self.F[:, ::-1], self.U)
 
     def flipped(self):
-        return Soup(self.P, -self.N, self.F[:, ::-1])
+        return Soup(self.P, -self.N, self.F[:, ::-1], self.U)
 
 
 def join(*soups):
     P, N, F, b = [], [], [], 0
     for s in soups:
         P.append(s.P); N.append(s.N); F.append(s.F + b); b += len(s.P)
-    return Soup(np.concatenate(P), np.concatenate(N), np.concatenate(F))
+    U = [s.U for s in soups]
+    return Soup(np.concatenate(P), np.concatenate(N), np.concatenate(F), None if any(u is None for u in U) else np.concatenate(U))
+
+
+def merged(s):
+    """Corners that share position, normal and texture coordinate become one vertex, so baked shading matches."""
+    key = [s.P.round(5), s.N.round(2)] + ([] if s.U is None else [s.U.round(5)])
+    _, first, inv = np.unique(np.concatenate(key, 1), axis=0, return_index=True, return_inverse=True)
+    F = inv.ravel()[s.F]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
+    return Soup(s.P[first], s.N[first], F, None if s.U is None else s.U[first])
 
 
 def to_object(name, soup, material):
-    s = soup.compact()
+    s = merged(soup.compact()).compact()
     n = s.N / np.maximum(np.linalg.norm(s.N, axis=1, keepdims=True), 1e-9)
     me = bpy.data.meshes.new(name)
     me.from_pydata(s.P.tolist(), [], s.F.tolist())
     me.polygons.foreach_set("use_smooth", np.ones(len(s.F), bool))
-    me.normals_split_custom_set_from_vertices(n.tolist())
+    if s.U is not None:
+        me.uv_layers.new(name="UVMap").uv.foreach_set("vector", s.U[s.F.ravel()].ravel().astype(np.float32))
+    # stored exactly; the older per-corner form rounds, and the exporter then splits every vertex
+    me.attributes.new("custom_normal", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.asarray(n, np.float32).ravel())
     me.materials.append(material)
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)

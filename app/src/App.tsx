@@ -7,6 +7,7 @@ const TABS = ['Specs', 'Ownership', 'Notes'] as const
 const OWNERSHIP = [
   ['owner', 'Owner'],
   ['acquired', 'Acquired'],
+  ['owned', 'Owned for'],
   ['mileage', 'Mileage'],
   ['color', 'Color'],
   ['status', 'Status'],
@@ -18,6 +19,12 @@ function useStored(key: string, fallback: string) {
   const [value, set] = useState(() => read(key, fallback))
   useEffect(() => localStorage.setItem(key, value), [key, value])
   return [value, set] as const
+}
+
+/** Not scrollIntoView: while the strip is hidden in Inspect, that would scroll the whole page to reach it. */
+function centre(tile: HTMLElement | null) {
+  const strip = tile?.parentElement
+  if (strip) strip.scrollLeft = tile.offsetLeft - (strip.clientWidth - tile.clientWidth) / 2
 }
 
 /** iPhones often have rotation locked. In portrait the whole app is turned, so it is always landscape. */
@@ -81,7 +88,7 @@ export default function App() {
     // let the curtain close before the swap
     const wait = new Promise((r) => setTimeout(r, 260))
     wait
-      .then(() => (current ? room.current?.show({ model: car.modelUrl, shadow: car.shadowUrl, yaw: car.yaw }) : undefined))
+      .then(() => (current ? room.current?.show({ model: car.modelUrl, shadow: car.shadowUrl, yaw: car.yaw, dist: car.dist, aim: car.aim }) : undefined))
       .then(
         () => current && setBusy(false),
         () => current && setError(`${car.model} is not saved on this phone yet. Connect to the internet and select it again.`),
@@ -213,7 +220,7 @@ export default function App() {
             className="tile"
             aria-current={i === index}
             aria-label={`${v.year} ${v.make} ${v.model}`}
-            ref={i === index ? (el) => el?.scrollIntoView({ inline: 'center', block: 'nearest' }) : undefined}
+            ref={i === index ? centre : undefined}
             onClick={() => setIndex(i)}
           >
             <img src={v.thumbUrl} alt="" draggable={false} />
