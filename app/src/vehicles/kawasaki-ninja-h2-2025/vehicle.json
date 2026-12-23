@@ -1,0 +1,41 @@
+{
+  "order": 38,
+  "year": 2025,
+  "make": "Kawasaki",
+  "model": "Ninja H2",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 228 hp",
+      "amount": 0.46
+    },
+    {
+      "label": "Torque",
+      "value": "105 lb-ft",
+      "amount": 0.21
+    },
+    {
+      "label": "Engine",
+      "value": "998 cc supercharged four"
+    },
+    {
+      "label": "Weight",
+      "value": "525 lb"
+    }
+  ],
+  "ownership": {},
+  "notes": "",
+  "credit": {
+    "title": "Motorcycle [Ducati Super Sports]",
+    "author": "Noah (@Noaah)",
+    "url": "https://sketchfab.com/3d-models/motorcycle-ducati-super-sports-ee644039cc634ae88be57e68a83c4aeb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "A stand-in converted from a Ducati SuperSport: simplified, rescaled, repainted, Kawasaki lettering added."
+  }
+}

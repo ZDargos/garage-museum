@@ -89,6 +89,82 @@ Specifications are for the usual US version. Where the list does not say which e
 
 - **IS 250 and GTO:** part and material names in both files match those used by the game BeamNG.drive, so they were probably made as mods for it. Parts that looked like the game's own (a tyre in the Lexus) are left out, but the uploader may not be the author of the rest. The owner decided to use them. If the maker objects, remove those two folders.
 - **Pontiac G5, Ram and Mustang:** their pages do not say how the models were made. The Ram file also hides a small Audi, which is not used.
+## Vehicles 17 to 41
+
+Same terms as above: all from Sketchfab, downloaded 23 December 2026, Creative Commons Attribution 4.0, credited in the app, originals not committed. **All are edited models, not factory data.** Each recipe is `blender/vehicles/<name>.py`.
+
+| # | Vehicle | Based on |
+| --- | --- | --- |
+| 17 | 2005 Kawasaki Ninja ZX-12R | "Suzuki GSX-R 1000" by Belzar Sirus (@belzar.sirus), https://sketchfab.com/3d-models/suzuki-gsx-r-1000-bd269daa31b542bb829e4c70e4bf31ba |
+| 18 | 2010 Audi S5 | "Audi S5 (S5I)" by Mona x Supercars (@Car2022), https://sketchfab.com/3d-models/audi-s5-s5i-38ccf11b6edd430cabebdda059362065 |
+| 19 | 2022 Honda Fury | "Motorcycle Chopper / bobber" by @UnforgettableName, https://sketchfab.com/3d-models/motorcycle-chopper-bobber-8d28f58332f144d283f586853144c4cf |
+| 20 | 2023 Hyundai Elantra N | "2022 Hyundai Elantra N" by tonielpro520, https://sketchfab.com/3d-models/2022-hyundai-elantra-n-cd5741852515425aa3c058b7e081dd2c |
+| 21 | 1999 Dodge Dakota | "Dodge Ram 1500" by David_Holiday, https://sketchfab.com/3d-models/dodge-ram-1500-5b3898052ca64641ab1857a638551039 |
+| 22 | 2017 Kawasaki Ninja 300 | "yamaha yzf-r3 2017" by e-restrepo1114 (@EmanuelRestrepoVelez), https://sketchfab.com/3d-models/yamaha-yzf-r3-2017-e346487f74504cc780a4aa6b92c5ee24 |
+| 23 | 2009 Harley-Davidson Super Glide Custom | "2017 Harley-Davidson FXDB - Dyna Street Bob" by everhard, https://sketchfab.com/3d-models/2017-harley-davidson-fxdb-dyna-street-bob-8d26a800d1d849b89b15388246f83540 |
+| 24 | 2008 Yamaha YZF-R1 | "Yamaha R1" by ejsnowy, https://sketchfab.com/3d-models/yamaha-r1-7b3343ad0c0f4cbe94238c734e1b731a |
+| 25 | 2006 Suzuki GSX-R1000 | "2010 Suzuki GSX-R 750" by Res1n, https://sketchfab.com/3d-models/2010-suzuki-gsx-r-750-4e89148cf5d24374afc4ef6fe4002af0 |
+| 26 | 2024 Ford Mustang GT Performance Pack | "Mustang_GT 2018" by Demonic Arts (@Jesterz86), https://sketchfab.com/3d-models/mustang-gt-2018-dd4365565b6b4e0ea6c06a1ca4113e3e |
+| 27 | 2004 Mercedes-Benz E320 Wagon | "Mercedes- Benz S211 2002-2009" by Merc_TV (@szymonpasterczyk), https://sketchfab.com/3d-models/mercedes-benz-s211-2002-2009-7810e611c3ce45a8bf6854aea6413815 |
+| 28 | 2002 Chevrolet Corvette C5 | "Chevrolet Corvette C5 (Blue)" by Randomness (@throwbackthursdaymodels), https://sketchfab.com/3d-models/chevrolet-corvette-c5-blue-283f9ddde44f4caeacb544d4057dcd3d |
+| 29 | 2014 Harley-Davidson Heritage Softail Classic | "Harley-Davidson Fat Boy" by Guillermo Willy Moral (@willymoral), https://sketchfab.com/3d-models/harley-davidson-fat-boy-26f0690a3f9c4a90a096d95913aa6971 |
+| 30 | 2021 Aprilia RSV4 Factory | "Aprilia RS660" by ejsnowy, https://sketchfab.com/3d-models/aprilia-rs660-a4f255b6d53e46769f72f995a68bbc25 |
+| 31 | 2007 Kawasaki Ninja ZX-10R | "Kawasaki Ninja ZX10R 2007" by Andre Bond Sr. (@leadblacktech), https://sketchfab.com/3d-models/kawasaki-ninja-zx10r-2007-f3624db0ea084cfaaf878ccdbde82d56 |
+| 32 | 1997 Mitsubishi 3000GT VR-4 | "1999 Mitsubishi 3000gt" by Randomness (@throwbackthursdaymodels), https://sketchfab.com/3d-models/1999-mitsubishi-3000gt-51bd360e553741caa77b8f85eaf184b1 |
+| 33 | 2012 BMW X5 Diesel | "2009 BMW X5 XDrive 4.8i" by tonielpro520, https://sketchfab.com/3d-models/2009-bmw-x5-xdrive-48i-08b867223842444baaf88bd442991c5f |
+| 34 | 2012 Ford Mustang GT 5.0 | "Ford Mustang Shelby 2012" by David_Holiday, https://sketchfab.com/3d-models/ford-mustang-shelby-2012-b60b3a520c024fd69416d56a71900626 |
+| 35 | 2017 Chevrolet Camaro SS 1LE | "2019 Chevrolet Camaro" by IsaacOldton, https://sketchfab.com/3d-models/2019-chevrolet-camaro-88092013ed914de09b58dde1b39cbc16 |
+| 36 | 2002 Yamaha YZF-R1 | "Thundercat (HP body test)" by IgorSholopov, https://sketchfab.com/3d-models/thundercat-hp-body-test-7511320c578f4d60b6592e4d983da560 |
+| 37 | 2006 Ducati 999 Biposto | "Motorcycle [Ducati Super Sports]" by Noah (@Noaah), https://sketchfab.com/3d-models/motorcycle-ducati-super-sports-ee644039cc634ae88be57e68a83c4aeb |
+| 38 | 2025 Kawasaki Ninja H2 | "Motorcycle [Ducati Super Sports]" by Noah (@Noaah), https://sketchfab.com/3d-models/motorcycle-ducati-super-sports-ee644039cc634ae88be57e68a83c4aeb |
+| 39 | 2006 Chevrolet Corvette Z06 | "Chevrolet Corvette C6 Z06" by Randomness (@throwbackthursdaymodels), https://sketchfab.com/3d-models/chevrolet-corvette-c6-z06-3f66f8e4e1ad451097c4b046f78a3425 |
+| 40 | 2026 GMC Sierra 1500 Denali | "GMC SIERRA HD2500" by @brayaj691, https://sketchfab.com/3d-models/gmc-sierra-hd2500-c31554882b074e168ddc65bd6d1e5464 |
+| 41 | 2005 Suzuki GSX-R1000 | "2010 Suzuki GSX-R 750" by Res1n, https://sketchfab.com/3d-models/2010-suzuki-gsx-r-750-4e89148cf5d24374afc4ef6fe4002af0 |
+
+The E320's wheels come from the 1993 MR2 above, and the 1997 3000GT's from the "Mitsubish GTO" above.
+
+**Built from a different vehicle, so the shape is not right in places:**
+
+- **ZX-12R:** a Suzuki Hayabusa. Nose, frame and the two silencers are the Suzuki's; the real bike has one silencer.
+- **Fury:** a custom chopper. The engine is not Honda's, and it has a chain where the Fury has a shaft. The source's front wheel hung in the air, so the front was lowered.
+- **Dakota:** the Dodge Ram 1500 scaled down and lowered.
+- **Ninja 300:** a Yamaha YZF-R3.
+- **Super Glide Custom:** a 2017 Dyna Street Bob with a lower handlebar and more chrome. The black engine is the Street Bob's.
+- **R1 (2008):** a 2020 R1, so the nose and lamps are 12 years newer.
+- **GSX-R1000 (2005 and 2006):** a 2010 GSX-R750.
+- **Heritage Softail:** a Fat Boy. Windshield, saddlebags, whitewall tyres and wire wheels were added by eye.
+- **RSV4 Factory:** an RS 660, the smaller sister. Its lettering is painted over.
+- **R1 (2002):** a YZF600R Thundercat. Headlamp, seat and tail are the Thundercat's.
+- **999:** a modern SuperSport. No stacked headlamps or under-seat exhaust.
+- **Ninja H2:** **a stand-in**, the same Ducati SuperSport in mirror black with a green frame. It has none of the H2's own nose, wings or engine.
+
+**Same model, different year or version:**
+
+- **Mustang GT (2024):** a 2018 GT, the shape before the 2024 redesign.
+- **Mustang GT (2012):** a Shelby; the snake in the grille remains.
+- **Camaro SS 1LE:** a 2019 car, so the front end is later; RS badges remain.
+- **Corvette C5:** the hardtop shape.
+- **X5:** a 2009 car, before the 2011 facelift; the 4.8i badge on the tailgate remains.
+- **Sierra 1500:** a Sierra HD. Tow mirrors and roof lamps are the HD's.
+- **3000GT VR-4 (1997):** the 1995 SL's model in another colour.
+- **Elantra N:** a 2022 car. **S5, E320 wagon, Corvette Z06 and ZX-10R:** the right model. The ZX-10R is a photo scan of a real bike; its number plate has been blanked.
+
+Thinning (gltf-transform CLI, `weld` then `simplify`, ratio / error): S5 0.30 / 0.0006; Elantra N 0.5 / 0.0005; Camaro 0.09 / 0.0010 (heavy parts only); Fat Boy 0.17 / 0.0010; ZX-10R 0.18 / 0.0010; SuperSport 0.42 / 0.0008; GSX-R750 0.6 / 0.0006; Thundercat 0.03 / 0.0008, then 0.35 / 0.0020.
+
+Colours: **all 25 are guesses**, left as "Not recorded" in the app.
+
+Specifications are for the usual US version where one was found. "About" marks figures that are manufacturer claims for other markets, or where sources disagree. Guessed because the list does not say: 3.9 L V6 and two-wheel drive for the Dakota, 5.3 L V8 and four-wheel drive for the Sierra, rear-wheel drive for the E320. No power figure is given for the Fury and Heritage Softail because the makers do not publish one.
+
+Specification sources:
+
+- Cars: Edmunds, Kelley Blue Book, cars.com, iSeeCars, hyundaiusa.com, press.bmwgroup.com, performance.ford.com, corvetteactioncenter.com, equipmentworld.com, motormatchup.com.
+- Motorcycles: torquepedia.com, bikez.com, hondanews.com, totalmotorcycle.com, 1000ps.com, motorcyclespecs.co.za, autoevolution.com, cyclechaos.com, motoplanete.us, moto-data.net, apriliaindia.com, webbikeworld.com, ultimatespecs.com, motorcycle.com, kawasaki.com.au.
+
+**Doubts about where the models came from.** The owner approved using these knowing that some pages do not say how the model was made. If a maker objects, remove that vehicle's folder.
+
+- **Page does not state the origin:** S5 (another account has posted the same model), Elantra N, GSX-R750, X5 (a commenter there wrote "ripped"), 2012 Mustang, Sierra HD.
+- **Part or material names look like game files:** GSX-R750, Street Bob and Sierra HD (Grand Theft Auto mod style), E320 (BeamNG.drive; parts named after the game's own car are left out), RS 660 and Corvette Z06.
+
 ## Showroom
 
 Made from scratch for this project by `blender/showroom.py`, including its textures and lighting. No outside assets.
@@ -96,6 +172,7 @@ Made from scratch for this project by `blender/showroom.py`, including its textu
 ## Looked at but not used
 
 - "2002 Toyota Sequoia (Limited)", 3DModels by Vehi3d Project, 3D Warehouse. Downloaded for comparison; too simple, and its licence does not allow sharing the file by itself. Nothing from it is in the app.
+- "Kawasaki H2" by Jonrss, downloaded for number 38: its parts are named `.rip`, the mark of a tool that copies models out of running games. Nothing from it is in the app.
 - Several Sketchfab Sequoias: wrong generation, or carrying another company's watermark.
 
 ## Fonts and code

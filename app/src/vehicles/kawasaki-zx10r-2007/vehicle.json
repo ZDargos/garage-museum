@@ -1,0 +1,43 @@
+{
+  "order": 31,
+  "year": 2007,
+  "make": "Kawasaki",
+  "model": "Ninja ZX-10R",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 173 hp",
+      "amount": 0.35
+    },
+    {
+      "label": "Torque",
+      "value": "85 lb-ft",
+      "amount": 0.17
+    },
+    {
+      "label": "Engine",
+      "value": "998 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "386 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "9 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Kawasaki Ninja ZX10R 2007",
+    "author": "Andre Bond Sr. (@leadblacktech)",
+    "url": "https://sketchfab.com/3d-models/kawasaki-ninja-zx10r-2007-f3624db0ea084cfaaf878ccdbde82d56",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Photo scan, simplified and rescaled, number plate blanked."
+  }
+}

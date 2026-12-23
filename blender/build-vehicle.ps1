@@ -18,7 +18,9 @@ if ($Simplify) {
   if ($LASTEXITCODE) { throw 'simplify failed' }
   $mesh = "$out\$Folder.small.glb"
 }
-node $cli webp $mesh "$out\$Folder.webp.glb" --quality 88 | Out-Null
+node $cli resize $mesh "$out\$Folder.fit.glb" --width 2048 --height 2048 | Out-Null   # phone memory; never enlarges
+if ($LASTEXITCODE) { throw 'resize failed' }
+node $cli webp "$out\$Folder.fit.glb" "$out\$Folder.webp.glb" --quality 88 | Out-Null
 if ($LASTEXITCODE) { throw 'texture compression failed' }
 node $cli meshopt "$out\$Folder.webp.glb" "$root\app\src\vehicles\$Folder\model.glb" | Out-Null
 if ($LASTEXITCODE) { throw 'compression failed' }

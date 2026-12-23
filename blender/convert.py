@@ -36,6 +36,53 @@ def place(soups, front, rear, ground, centre, wheelbase):
     return k
 
 
+def dressed(root, folder, mat, look, names={}, turn=0):
+    """The pieces of a model as [palette look, soup, object name]. look goes by the start of the source material's name,
+    names by the start of the object's name and wins; the longest match counts. None leaves a piece out, "own" keeps the
+    source's material and texture. Pieces that match nothing become trim."""
+    for m in mat.values():
+        m.name = "palette " + m.name                         # so the source's materials keep their names on import
+    raw = load(root, folder, turn)
+    source = {m: m.name for _, m in raw.values()}
+    for m in source:
+        m.name = "own " + m.name
+    for m in mat.values():
+        m.name = m.name.replace("palette ", "")
+    out = []
+    for n, (s, m) in raw.items():
+        find = lambda d, t: max((k for k in d if t.startswith(k)), key=len, default=None)
+        a, b = find(names, n), find(look, source[m])
+        kind = names[a] if a is not None else look[b] if b is not None else "trim"
+        if kind == "own":
+            for l in [l for l in m.node_tree.links if l.to_socket.name == "Alpha"]:
+                m.node_tree.links.remove(l)                  # game textures keep other things than opacity there
+            m.surface_render_method = "DITHERED"
+            mat[m.name] = m
+            out.append([m.name, s, n])
+        elif kind:
+            out.append([kind, Soup(s.P, s.N, s.F), n])
+    return out
+
+
+def stand(pieces, wheelbase):
+    """place(), with the axles, ground and middle read off the tyres (the pieces that look like rubber)."""
+    P = np.concatenate([s.P for k, s, _ in pieces if k == "rubber"])
+    y = P[:, 1]
+    mid = (y.min() + y.max()) / 2
+    front, rear = [(q.min() + q.max()) / 2 for q in (y[y < mid], y[y > mid])]
+    return place([s for _, s, _ in pieces], front, rear, P[:, 2].min(), (P[:, 0].min() + P[:, 0].max()) / 2, wheelbase)
+
+
+def ready(root, folder, mat, look, wheelbase, names={}, turn=0, fix=lambda kind, s: s):
+    """A model that only needs new materials and its real size. fix changes a piece once it stands in place. Returns what adder() does."""
+    raw = dressed(root, folder, mat, look, names, turn)
+    stand(raw, wheelbase)
+    out, add = adder(mat)
+    for kind, s, n in raw:
+        add(n, kind, fix(kind, s))
+    return out, add
+
+
 # --- textures -------------------------------------------------------------------------------
 
 def pixels(img):
@@ -119,6 +166,28 @@ def decal(text, y, z, length, slope, tree, side):
             n = np.array(n) * (1 if n[0] * side > 0 else -1)
             P[i], N[i], ok[i] = np.array(p) + n * 0.0015, n, True
     return faced(Soup(P, N, F[ok[F].all(1) & (np.ptp(P[F][..., 0], axis=1) < 0.02)])).compact()
+
+
+def colour_node(m):
+    return next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.colorspace_settings.name == "sRGB")
+
+
+def blotted(m, boxes, rgb):
+    """Paints over parts of a material's colour picture. boxes: (left, bottom, right, top) as fractions of its size."""
+    t = colour_node(m)
+    a = pixels(t.image)
+    h, w = a.shape[:2]
+    for x0, y0, x1, y1 in boxes:
+        a[int(y0 * h):int(y1 * h) + 1, int(x0 * w):int(x1 * w) + 1, :3] = rgb
+    t.image = picture(t.image.name + " edited", a[..., :3])
+
+
+def glossy(m, rough=0.28):
+    """Clear coat for a painted, textured source material."""
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    for l in list(b.inputs["Roughness"].links):
+        m.node_tree.links.remove(l)
+    b.inputs["Roughness"].default_value, b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = rough, 1.0, 0.03
 
 
 # --- shapes ---------------------------------------------------------------------------------

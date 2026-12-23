@@ -1,0 +1,38 @@
+{
+  "order": 29,
+  "year": 2014,
+  "make": "Harley-Davidson",
+  "model": "Heritage Softail Classic",
+  "category": "Cruiser motorcycle",
+  "drive": "Belt",
+  "yaw": 1,
+  "dist": 5.9,
+  "aim": 0.68,
+  "specs": [
+    {
+      "label": "Torque",
+      "value": "About 95 lb-ft",
+      "amount": 0.19
+    },
+    {
+      "label": "Engine",
+      "value": "1,690 cc V-twin"
+    },
+    {
+      "label": "Weight",
+      "value": "719 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "2 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Harley-Davidson Fat Boy",
+    "author": "Guillermo Willy Moral (@willymoral)",
+    "url": "https://sketchfab.com/3d-models/harley-davidson-fat-boy-26f0690a3f9c4a90a096d95913aa6971",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Fat Boy: simplified, repainted; windshield, saddlebags, whitewall tyres and wire wheels added."
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "order": 36,
+  "year": 2002,
+  "make": "Yamaha",
+  "model": "YZF-R1",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 152 hp",
+      "amount": 0.3
+    },
+    {
+      "label": "Torque",
+      "value": "77 lb-ft",
+      "amount": 0.15
+    },
+    {
+      "label": "Engine",
+      "value": "998 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "384 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "1.5 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Thundercat (HP body test)",
+    "author": "IgorSholopov",
+    "url": "https://sketchfab.com/3d-models/thundercat-hp-body-test-7511320c578f4d60b6592e4d983da560",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Yamaha YZF600R Thundercat: simplified, rescaled, repainted, lettering changed."
+  }
+}

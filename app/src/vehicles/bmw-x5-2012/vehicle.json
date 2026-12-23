@@ -1,0 +1,36 @@
+{
+  "order": 33,
+  "year": 2012,
+  "make": "BMW",
+  "model": "X5 Diesel",
+  "category": "SUV",
+  "drive": "AWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "265 hp",
+      "amount": 0.53
+    },
+    {
+      "label": "Torque",
+      "value": "425 lb-ft",
+      "amount": 0.85
+    },
+    {
+      "label": "Engine",
+      "value": "3.0 L twin-turbo diesel six"
+    }
+  ],
+  "ownership": {
+    "owned": "1.5 years"
+  },
+  "notes": "",
+  "credit": {
+    "title": "2009 BMW X5 XDrive 4.8i",
+    "author": "tonielpro520",
+    "url": "https://sketchfab.com/3d-models/2009-bmw-x5-xdrive-48i-08b867223842444baaf88bd442991c5f",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a 2009 X5 4.8i: repainted, door lettering removed, new materials."
+  }
+}

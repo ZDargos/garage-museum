@@ -1,0 +1,37 @@
+{
+  "order": 21,
+  "year": 1999,
+  "make": "Dodge",
+  "model": "Dakota",
+  "category": "Midsize pickup",
+  "drive": "RWD",
+  "yaw": 0.8,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "175 hp (5.2 V8: 230)",
+      "amount": 0.35
+    },
+    {
+      "label": "Torque",
+      "value": "225 lb-ft",
+      "amount": 0.45
+    },
+    {
+      "label": "Engine",
+      "value": "3.9 L V6"
+    }
+  ],
+  "ownership": {
+    "owned": "1.5 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Dodge Ram 1500",
+    "author": "David_Holiday",
+    "url": "https://sketchfab.com/3d-models/dodge-ram-1500-5b3898052ca64641ab1857a638551039",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Dodge Ram 1500: scaled down, lowered, bull bar, roll bar and side steps removed, repainted."
+  }
+}

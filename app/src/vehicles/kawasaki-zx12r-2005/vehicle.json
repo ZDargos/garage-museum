@@ -1,0 +1,43 @@
+{
+  "order": 17,
+  "year": 2005,
+  "make": "Kawasaki",
+  "model": "Ninja ZX-12R",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 178 hp",
+      "amount": 0.36
+    },
+    {
+      "label": "Torque",
+      "value": "99 lb-ft",
+      "amount": 0.2
+    },
+    {
+      "label": "Engine",
+      "value": "1,199 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "463 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "3 years"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Suzuki GSX-R 1000",
+    "author": "Belzar Sirus (@belzar.sirus)",
+    "url": "https://sketchfab.com/3d-models/suzuki-gsx-r-1000-bd269daa31b542bb829e4c70e4bf31ba",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Suzuki Hayabusa: rescaled, repainted, Suzuki markings removed, Kawasaki lettering added."
+  }
+}

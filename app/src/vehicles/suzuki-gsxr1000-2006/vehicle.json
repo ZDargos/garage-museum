@@ -1,0 +1,43 @@
+{
+  "order": 25,
+  "year": 2006,
+  "make": "Suzuki",
+  "model": "GSX-R1000",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 178 hp",
+      "amount": 0.36
+    },
+    {
+      "label": "Torque",
+      "value": "87 lb-ft",
+      "amount": 0.17
+    },
+    {
+      "label": "Engine",
+      "value": "999 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "366 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "8 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "2010 Suzuki GSX-R 750",
+    "author": "Res1n",
+    "url": "https://sketchfab.com/3d-models/2010-suzuki-gsx-r-750-4e89148cf5d24374afc4ef6fe4002af0",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a 2010 GSX-R750: simplified, rescaled, repainted."
+  }
+}

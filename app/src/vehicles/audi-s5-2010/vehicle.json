@@ -1,0 +1,40 @@
+{
+  "order": 18,
+  "year": 2010,
+  "make": "Audi",
+  "model": "S5",
+  "category": "Grand tourer",
+  "drive": "AWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "354 hp",
+      "amount": 0.71
+    },
+    {
+      "label": "Torque",
+      "value": "325 lb-ft",
+      "amount": 0.65
+    },
+    {
+      "label": "Engine",
+      "value": "4.2 L V8"
+    },
+    {
+      "label": "Weight",
+      "value": "3,858 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "1 year 10 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Audi S5 (S5I)",
+    "author": "Mona x Supercars (@Car2022)",
+    "url": "https://sketchfab.com/3d-models/audi-s5-s5i-38ccf11b6edd430cabebdda059362065",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Simplified and repainted, new materials."
+  }
+}

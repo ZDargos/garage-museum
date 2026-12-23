@@ -1,0 +1,40 @@
+{
+  "order": 28,
+  "year": 2002,
+  "make": "Chevrolet",
+  "model": "Corvette C5",
+  "category": "Sports car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "350 hp",
+      "amount": 0.7
+    },
+    {
+      "label": "Torque",
+      "value": "360 lb-ft (manual: 375)",
+      "amount": 0.72
+    },
+    {
+      "label": "Engine",
+      "value": "5.7 L V8"
+    },
+    {
+      "label": "Weight",
+      "value": "3,214 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "3 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Chevrolet Corvette C5 (Blue)",
+    "author": "Randomness (@throwbackthursdaymodels)",
+    "url": "https://sketchfab.com/3d-models/chevrolet-corvette-c5-blue-283f9ddde44f4caeacb544d4057dcd3d",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled and repainted, new materials."
+  }
+}

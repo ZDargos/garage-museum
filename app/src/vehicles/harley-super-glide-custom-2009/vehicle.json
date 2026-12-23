@@ -1,0 +1,43 @@
+{
+  "order": 23,
+  "year": 2009,
+  "make": "Harley-Davidson",
+  "model": "Super Glide Custom",
+  "category": "Cruiser motorcycle",
+  "drive": "Belt",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 68 hp",
+      "amount": 0.14
+    },
+    {
+      "label": "Torque",
+      "value": "About 87 lb-ft",
+      "amount": 0.17
+    },
+    {
+      "label": "Engine",
+      "value": "1,584 cc V-twin"
+    },
+    {
+      "label": "Wheelbase",
+      "value": "64.2 in"
+    }
+  ],
+  "ownership": {
+    "owned": "3 weeks"
+  },
+  "notes": "",
+  "credit": {
+    "title": "2017 Harley-Davidson FXDB - Dyna Street Bob",
+    "author": "everhard",
+    "url": "https://sketchfab.com/3d-models/2017-harley-davidson-fxdb-dyna-street-bob-8d26a800d1d849b89b15388246f83540",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Dyna Street Bob: handlebar lowered, chrome added, repainted, number plate removed."
+  }
+}

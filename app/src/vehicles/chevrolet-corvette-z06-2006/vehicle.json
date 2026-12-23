@@ -1,0 +1,40 @@
+{
+  "order": 39,
+  "year": 2006,
+  "make": "Chevrolet",
+  "model": "Corvette Z06",
+  "category": "Sports car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "505 hp",
+      "amount": 1
+    },
+    {
+      "label": "Torque",
+      "value": "470 lb-ft",
+      "amount": 0.94
+    },
+    {
+      "label": "Engine",
+      "value": "7.0 L V8"
+    },
+    {
+      "label": "Weight",
+      "value": "3,130 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "11 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Chevrolet Corvette C6 Z06",
+    "author": "Randomness (@throwbackthursdaymodels)",
+    "url": "https://sketchfab.com/3d-models/chevrolet-corvette-c6-z06-3f66f8e4e1ad451097c4b046f78a3425",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled and repainted, new materials."
+  }
+}

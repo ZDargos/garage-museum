@@ -1,0 +1,40 @@
+{
+  "order": 35,
+  "year": 2017,
+  "make": "Chevrolet",
+  "model": "Camaro SS 1LE",
+  "category": "Muscle car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "455 hp",
+      "amount": 0.91
+    },
+    {
+      "label": "Torque",
+      "value": "455 lb-ft",
+      "amount": 0.91
+    },
+    {
+      "label": "Engine",
+      "value": "6.2 L V8"
+    },
+    {
+      "label": "Gearbox",
+      "value": "6-speed manual"
+    }
+  ],
+  "ownership": {
+    "owned": "2 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "2019 Chevrolet Camaro",
+    "author": "IsaacOldton",
+    "url": "https://sketchfab.com/3d-models/2019-chevrolet-camaro-88092013ed914de09b58dde1b39cbc16",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a 2019 Camaro: simplified, repainted, black hood and wheels."
+  }
+}

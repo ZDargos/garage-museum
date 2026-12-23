@@ -54,7 +54,7 @@ The last three come from the Blender pipeline:
    Helpers for scaling, repainting textures and adding tyres are in `blender/convert.py`. Set `PAINT` in the script for the vehicle's own colour.
 3. Run `blender\build-vehicle.ps1 <name> <id>`, adding `-Simplify` for models over about 150,000 triangles.
 
-Motorcycles work the same way; use `"drive": "Chain"` or `"Shaft"`, and copy `dist` and `aim` from the Ninja so the camera moves closer. Aim for under 300,000 triangles and 3 MB per vehicle.
+Motorcycles work the same way; use `"drive": "Chain"`, `"Belt"` or `"Shaft"`, and copy `dist` and `aim` from the Ninja so the camera moves closer. Aim for under 300,000 triangles and 3 MB per vehicle.
 
 Ownership details and notes are plain text in `vehicle.json`. The site is public, so leave out anything private.
 

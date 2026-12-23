@@ -1,0 +1,43 @@
+{
+  "order": 22,
+  "year": 2017,
+  "make": "Kawasaki",
+  "model": "Ninja 300",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 39 hp",
+      "amount": 0.08
+    },
+    {
+      "label": "Torque",
+      "value": "20 lb-ft",
+      "amount": 0.04
+    },
+    {
+      "label": "Engine",
+      "value": "296 cc twin"
+    },
+    {
+      "label": "Weight",
+      "value": "384 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "3 days"
+  },
+  "notes": "",
+  "credit": {
+    "title": "yamaha yzf-r3 2017",
+    "author": "e-restrepo1114 (@EmanuelRestrepoVelez)",
+    "url": "https://sketchfab.com/3d-models/yamaha-yzf-r3-2017-e346487f74504cc780a4aa6b92c5ee24",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Yamaha YZF-R3: rescaled, repainted, Yamaha markings and number plate removed, Kawasaki lettering added."
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "order": 34,
+  "year": 2012,
+  "make": "Ford",
+  "model": "Mustang GT 5.0",
+  "category": "Muscle car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "412 hp",
+      "amount": 0.82
+    },
+    {
+      "label": "Torque",
+      "value": "390 lb-ft",
+      "amount": 0.78
+    },
+    {
+      "label": "Engine",
+      "value": "5.0 L V8"
+    },
+    {
+      "label": "Weight",
+      "value": "3,605 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "1.5 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Ford Mustang Shelby 2012",
+    "author": "David_Holiday",
+    "url": "https://sketchfab.com/3d-models/ford-mustang-shelby-2012-b60b3a520c024fd69416d56a71900626",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a 2012 Shelby: stripes and side badges removed, repainted, new materials."
+  }
+}

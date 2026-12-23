@@ -1,0 +1,37 @@
+{
+  "order": 19,
+  "year": 2022,
+  "make": "Honda",
+  "model": "Fury",
+  "category": "Chopper motorcycle",
+  "drive": "Shaft",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Engine",
+      "value": "1,312 cc V-twin"
+    },
+    {
+      "label": "Weight",
+      "value": "666 lb"
+    },
+    {
+      "label": "Wheelbase",
+      "value": "71 in"
+    }
+  ],
+  "ownership": {
+    "owned": "8 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Motorcycle Chopper / bobber",
+    "author": "@UnforgettableName",
+    "url": "https://sketchfab.com/3d-models/motorcycle-chopper-bobber-8d28f58332f144d283f586853144c4cf",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a custom chopper: rescaled, repainted, backrest removed, front wheel lowered to the ground."
+  }
+}

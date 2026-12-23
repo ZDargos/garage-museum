@@ -1,0 +1,40 @@
+{
+  "order": 32,
+  "year": 1997,
+  "make": "Mitsubishi",
+  "model": "3000GT VR-4",
+  "category": "Grand tourer",
+  "drive": "AWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "320 hp",
+      "amount": 0.64
+    },
+    {
+      "label": "Torque",
+      "value": "315 lb-ft",
+      "amount": 0.63
+    },
+    {
+      "label": "Engine",
+      "value": "3.0 L twin-turbo V6"
+    },
+    {
+      "label": "Weight",
+      "value": "3,737 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "2 years"
+  },
+  "notes": "",
+  "credit": {
+    "title": "1999 Mitsubishi 3000gt",
+    "author": "Randomness (@throwbackthursdaymodels)",
+    "url": "https://sketchfab.com/3d-models/1999-mitsubishi-3000gt-51bd360e553741caa77b8f85eaf184b1",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled and repainted, with new materials. Wheels from \"Mitsubish GTO\" by jeevanpattar (CC BY 4.0)."
+  }
+}

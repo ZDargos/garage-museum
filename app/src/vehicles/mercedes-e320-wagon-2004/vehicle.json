@@ -1,0 +1,40 @@
+{
+  "order": 27,
+  "year": 2004,
+  "make": "Mercedes-Benz",
+  "model": "E320 Wagon",
+  "category": "Wagon",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "221 hp",
+      "amount": 0.44
+    },
+    {
+      "label": "Torque",
+      "value": "232 lb-ft",
+      "amount": 0.46
+    },
+    {
+      "label": "Engine",
+      "value": "3.2 L V6"
+    },
+    {
+      "label": "Weight",
+      "value": "3,966 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "3 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Mercedes- Benz S211 2002-2009",
+    "author": "Merc_TV (@szymonpasterczyk)",
+    "url": "https://sketchfab.com/3d-models/mercedes-benz-s211-2002-2009-7810e611c3ce45a8bf6854aea6413815",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Rescaled and repainted, new materials. Wheels from \"Toyota MR2 SW20 Rev 2 (1993)\" by Nominous (CC BY 4.0)."
+  }
+}

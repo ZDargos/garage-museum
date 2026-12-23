@@ -9,7 +9,7 @@ export type VehicleInfo = {
   model: string
   category: string
   /** drivetrain diagram in the specs panel */
-  drive: 'RWD' | 'FWD' | 'AWD' | 'Chain' | 'Shaft'
+  drive: 'RWD' | 'FWD' | 'AWD' | 'Chain' | 'Shaft' | 'Belt'
   /** starting angle in radians, when the default three-quarter view does not flatter it */
   yaw?: number
   /** camera distance and aim height in metres, for vehicles much smaller than a car */

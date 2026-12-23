@@ -1,0 +1,43 @@
+{
+  "order": 24,
+  "year": 2008,
+  "make": "Yamaha",
+  "model": "YZF-R1",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "About 180 hp",
+      "amount": 0.36
+    },
+    {
+      "label": "Torque",
+      "value": "83 lb-ft",
+      "amount": 0.17
+    },
+    {
+      "label": "Engine",
+      "value": "998 cc inline four"
+    },
+    {
+      "label": "Dry weight",
+      "value": "390 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "2 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Yamaha R1",
+    "author": "ejsnowy",
+    "url": "https://sketchfab.com/3d-models/yamaha-r1-7b3343ad0c0f4cbe94238c734e1b731a",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a 2020 R1: rescaled, materials adjusted."
+  }
+}

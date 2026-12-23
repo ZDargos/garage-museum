@@ -1,0 +1,40 @@
+{
+  "order": 26,
+  "year": 2024,
+  "make": "Ford",
+  "model": "Mustang GT Performance Pack",
+  "category": "Muscle car",
+  "drive": "RWD",
+  "specs": [
+    {
+      "label": "Power",
+      "value": "486 hp",
+      "amount": 0.97
+    },
+    {
+      "label": "Torque",
+      "value": "418 lb-ft",
+      "amount": 0.84
+    },
+    {
+      "label": "Engine",
+      "value": "5.0 L V8"
+    },
+    {
+      "label": "Exhaust",
+      "value": "Active valve (NPP)"
+    }
+  ],
+  "ownership": {
+    "owned": "6 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Mustang_GT 2018",
+    "author": "Demonic Arts (@Jesterz86)",
+    "url": "https://sketchfab.com/3d-models/mustang-gt-2018-dd4365565b6b4e0ea6c06a1ca4113e3e",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a 2018 Mustang GT: repainted, new materials."
+  }
+}

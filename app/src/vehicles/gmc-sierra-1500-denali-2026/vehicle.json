@@ -1,0 +1,35 @@
+{
+  "order": 40,
+  "year": 2026,
+  "make": "GMC",
+  "model": "Sierra 1500 Denali",
+  "category": "Full-size pickup",
+  "drive": "AWD",
+  "yaw": 0.8,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "355 hp (6.2 V8: 420)",
+      "amount": 0.71
+    },
+    {
+      "label": "Torque",
+      "value": "383 lb-ft",
+      "amount": 0.77
+    },
+    {
+      "label": "Engine",
+      "value": "5.3 L V8"
+    }
+  ],
+  "ownership": {},
+  "notes": "",
+  "credit": {
+    "title": "GMC SIERRA HD2500",
+    "author": "@brayaj691",
+    "url": "https://sketchfab.com/3d-models/gmc-sierra-hd2500-c31554882b074e168ddc65bd6d1e5464",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Sierra HD: rescaled, HD lettering, tow hitch and plates removed, repainted."
+  }
+}

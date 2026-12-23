@@ -1,0 +1,43 @@
+{
+  "order": 30,
+  "year": 2021,
+  "make": "Aprilia",
+  "model": "RSV4 Factory",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "217 hp",
+      "amount": 0.43
+    },
+    {
+      "label": "Torque",
+      "value": "About 90 lb-ft",
+      "amount": 0.18
+    },
+    {
+      "label": "Engine",
+      "value": "1,099 cc V4"
+    },
+    {
+      "label": "Weight",
+      "value": "445 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "7 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Aprilia RS660",
+    "author": "ejsnowy",
+    "url": "https://sketchfab.com/3d-models/aprilia-rs660-a4f255b6d53e46769f72f995a68bbc25",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from an Aprilia RS 660: rescaled, RS 660 lettering removed."
+  }
+}

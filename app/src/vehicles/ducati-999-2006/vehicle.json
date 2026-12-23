@@ -1,0 +1,43 @@
+{
+  "order": 37,
+  "year": 2006,
+  "make": "Ducati",
+  "model": "999 Biposto",
+  "category": "Sport motorcycle",
+  "drive": "Chain",
+  "yaw": 1,
+  "dist": 5.2,
+  "aim": 0.58,
+  "specs": [
+    {
+      "label": "Power",
+      "value": "140 hp",
+      "amount": 0.28
+    },
+    {
+      "label": "Torque",
+      "value": "80 lb-ft",
+      "amount": 0.16
+    },
+    {
+      "label": "Engine",
+      "value": "998 cc V-twin"
+    },
+    {
+      "label": "Dry weight",
+      "value": "410 lb"
+    }
+  ],
+  "ownership": {
+    "owned": "6 months"
+  },
+  "notes": "",
+  "credit": {
+    "title": "Motorcycle [Ducati Super Sports]",
+    "author": "Noah (@Noaah)",
+    "url": "https://sketchfab.com/3d-models/motorcycle-ducati-super-sports-ee644039cc634ae88be57e68a83c4aeb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a Ducati SuperSport: simplified, rescaled, repainted."
+  }
+}
