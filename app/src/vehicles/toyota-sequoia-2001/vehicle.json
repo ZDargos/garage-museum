@@ -1,0 +1,26 @@
+{
+  "order": 1,
+  "year": 2001,
+  "make": "Toyota",
+  "model": "Sequoia",
+  "category": "Full-size SUV",
+  "drive": "AWD",
+  "specs": [
+    { "label": "Power", "value": "240 hp", "amount": 0.48 },
+    { "label": "Torque", "value": "315 lb-ft", "amount": 0.63 },
+    { "label": "Engine", "value": "4.7 L V8" },
+    { "label": "Gearbox", "value": "4-speed auto" },
+    { "label": "Wheelbase", "value": "118.1 in" },
+    { "label": "Length", "value": "203.9 in" }
+  ],
+  "ownership": { "owner": "", "acquired": "", "mileage": "", "color": "Silver", "status": "" },
+  "notes": "",
+  "credit": {
+    "title": "Toyota_tundra",
+    "author": "Jean Wally's™ (@JeanWallace10)",
+    "url": "https://sketchfab.com/3d-models/toyota-tundra-fd042a7c50cc4efb8a83f44a09f08ca6",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from a first-generation Tundra: new rear body, glass, tailgate, bumper, roof rack, tyres, badges and materials."
+  }
+}

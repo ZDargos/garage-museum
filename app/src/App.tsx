@@ -1,0 +1,358 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Showroom, type Quality } from './scene'
+import { vehicles, type Vehicle } from './vehicles'
+import { saveVehicles } from './offline'
+
+const TABS = ['Specs', 'Ownership', 'Notes'] as const
+const OWNERSHIP = [
+  ['owner', 'Owner'],
+  ['acquired', 'Acquired'],
+  ['mileage', 'Mileage'],
+  ['color', 'Color'],
+  ['status', 'Status'],
+] as const
+
+const read = (key: string, fallback: string) => localStorage.getItem(key) ?? fallback
+
+function useStored(key: string, fallback: string) {
+  const [value, set] = useState(() => read(key, fallback))
+  useEffect(() => localStorage.setItem(key, value), [key, value])
+  return [value, set] as const
+}
+
+/** iPhones often have rotation locked. In portrait the whole app is turned, so it is always landscape. */
+function usePortrait() {
+  const query = '(orientation: portrait) and (pointer: coarse)'
+  const [portrait, set] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const m = matchMedia(query)
+    const on = () => set(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return portrait
+}
+
+export default function App() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const room = useRef<Showroom>(null)
+  const [index, setIndex] = useState(() => Math.max(0, vehicles.findIndex((v) => v.id === read('vehicle', ''))))
+  const [ready, setReady] = useState(false)
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Specs')
+  const [inspect, setInspect] = useState(false)
+  const [settings, setSettings] = useState(false)
+  const [quality, setQuality] = useStored('quality', 'high')
+  const [rotate, setRotate] = useStored('rotate', 'off')
+  const [saved, setSaved] = useState<[number, number] | null>(null)
+  const portrait = usePortrait()
+  const car = vehicles[index]
+
+  useEffect(() => {
+    const s = new Showroom(canvas.current!)
+    room.current = s
+    if (import.meta.env.DEV) Object.assign(window, { showroom: s })
+    const fit = new ResizeObserver(() => s.resize(stage.current!.clientWidth, stage.current!.clientHeight))
+    fit.observe(stage.current!)
+    s.loadRoom().then(
+      () => room.current === s && setReady(true),
+      () => room.current === s && setError('The showroom could not load. Check your connection and reopen the app.'),
+    )
+    return () => {
+      fit.disconnect()
+      room.current = null
+      s.dispose()
+    }
+  }, [])
+
+  useEffect(() => {
+    saveVehicles((done, total) => setSaved([done, total]))
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    if (!car) return setBusy(false)
+    let current = true
+    setBusy(true)
+    setError('')
+    localStorage.setItem('vehicle', car.id)
+    // let the curtain close before the swap
+    const wait = new Promise((r) => setTimeout(r, 260))
+    wait
+      .then(() => (current ? room.current?.show({ model: car.modelUrl, shadow: car.shadowUrl, yaw: car.yaw }) : undefined))
+      .then(
+        () => current && setBusy(false),
+        () => current && setError(`${car.model} is not saved on this phone yet. Connect to the internet and select it again.`),
+      )
+    return () => void (current = false)
+  }, [ready, car])
+
+  useEffect(() => room.current?.setQuality(quality as Quality), [quality, ready])
+  useEffect(() => {
+    if (!room.current) return
+    room.current.autoRotate = rotate === 'on'
+    room.current.wake()
+  }, [rotate, ready])
+  useEffect(() => room.current?.setInset(inspect ? 0 : 0.25, inspect ? 0 : 0.12), [inspect, ready])
+
+  const step = useCallback((d: number) => setIndex((i) => (i + d + vehicles.length) % vehicles.length), [])
+
+  // --- touch: one finger turns the vehicle, two fingers zoom, a double tap resets
+  const touches = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef(0)
+  const lastTap = useRef(0)
+  const local = (dx: number, dy: number): [number, number] => (portrait ? [dy, -dx] : [dx, dy])
+  const spread = () => {
+    const [a, b] = [...touches.current.values()]
+    return Math.hypot(a.x - b.x, a.y - b.y)
+  }
+  const down = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (touches.current.size === 2) pinch.current = spread()
+  }
+  const move = (e: React.PointerEvent) => {
+    const p = touches.current.get(e.pointerId)
+    if (!p) return
+    const d = local(e.clientX - p.x, e.clientY - p.y)
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (touches.current.size === 1) room.current?.rotate(...d)
+    else if (touches.current.size === 2) {
+      const now = spread()
+      room.current?.zoom(pinch.current / now)
+      pinch.current = now
+    }
+  }
+  const up = (e: React.PointerEvent) => {
+    if (!touches.current.delete(e.pointerId)) return
+    if (touches.current.size) return
+    room.current?.release()
+    if (e.type !== 'pointerup') return
+    if (e.timeStamp - lastTap.current < 280) room.current?.reset()
+    lastTap.current = e.timeStamp
+  }
+
+  const key = (e: React.KeyboardEvent) => {
+    const act: Record<string, () => void> = {
+      ArrowLeft: () => room.current?.rotate(-24, 0),
+      ArrowRight: () => room.current?.rotate(24, 0),
+      ArrowUp: () => room.current?.zoom(0.92),
+      ArrowDown: () => room.current?.zoom(1.08),
+    }
+    if (act[e.key]) {
+      e.preventDefault()
+      act[e.key]()
+    }
+  }
+
+  return (
+    <div className={`app ${portrait ? 'turned' : ''} ${inspect ? 'inspect' : ''}`}>
+      <div className="stage" ref={stage}>
+        <canvas
+          ref={canvas}
+          tabIndex={0}
+          role="img"
+          aria-label={car ? `3D view of the ${car.year} ${car.make} ${car.model}. Arrow keys rotate and zoom.` : 'Empty showroom'}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onWheel={(e) => room.current?.zoom(1 + e.deltaY * 0.001)}
+          onKeyDown={key}
+        />
+        <div className={`curtain ${busy ? 'closed' : ''}`} aria-hidden={!busy}>
+          <p role="status">{error || (busy ? 'Bringing it in' : '')}</p>
+        </div>
+      </div>
+
+      {car && (
+        <header className="top">
+          <span className="make">{car.make}</span>
+          <h1>
+            <small>
+              {car.year} {car.make}
+            </small>
+            {car.model}
+          </h1>
+          <p className="class">{car.category}</p>
+        </header>
+      )}
+
+      {car && (
+        <aside className="panel" inert={inspect}>
+          <div className="tabs" role="tablist">
+            {TABS.map((t) => (
+              <button key={t} role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="sheet" role="tabpanel" aria-label={tab}>
+            {tab === 'Specs' && <Specs car={car} />}
+            {tab === 'Ownership' && (
+              <dl className="rows">
+                {OWNERSHIP.map(([k, label]) => (
+                  <div key={k}>
+                    <dt>{label}</dt>
+                    <dd className={car.ownership[k] ? '' : 'blank'}>{car.ownership[k] || 'Not recorded'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {tab === 'Notes' && <p className={car.notes ? 'notes' : 'notes blank'}>{car.notes || 'No notes for this one yet.'}</p>}
+          </div>
+        </aside>
+      )}
+
+      <nav className="strip" aria-label="Collection" inert={inspect}>
+        {vehicles.map((v, i) => (
+          <button
+            key={v.id}
+            className="tile"
+            aria-current={i === index}
+            aria-label={`${v.year} ${v.make} ${v.model}`}
+            ref={i === index ? (el) => el?.scrollIntoView({ inline: 'center', block: 'nearest' }) : undefined}
+            onClick={() => setIndex(i)}
+          >
+            <img src={v.thumbUrl} alt="" draggable={false} />
+          </button>
+        ))}
+        {Array.from({ length: Math.max(0, 6 - vehicles.length) }, (_, i) => (
+          <div key={i} className="tile bay">
+            Open bay
+          </div>
+        ))}
+      </nav>
+
+      <footer className="bar">
+        <span>
+          {index + 1} of {vehicles.length}
+        </span>
+        {saved && <span className="saved">{saved[0] === saved[1] ? 'Saved on this phone' : `Saving ${saved[0]} of ${saved[1]}`}</span>}
+        <div className="actions">
+          {vehicles.length > 1 && (
+            <>
+              <button onClick={() => step(-1)}>Previous</button>
+              <button onClick={() => step(1)}>Next</button>
+            </>
+          )}
+          <button onClick={() => setInspect(!inspect)}>{inspect ? 'Show details' : 'Inspect'}</button>
+          <button onClick={() => setSettings(true)}>Settings</button>
+        </div>
+      </footer>
+
+      {settings && (
+        <Settings close={() => setSettings(false)} quality={quality} setQuality={setQuality} rotate={rotate} setRotate={setRotate} saved={saved} />
+      )}
+    </div>
+  )
+}
+
+function Specs({ car }: { car: Vehicle }) {
+  return (
+    <>
+      <div className="drive">
+        <DriveIcon drive={car.drive} />
+        <span>{{ RWD: 'Rear-wheel drive', FWD: 'Front-wheel drive', AWD: 'Four-wheel drive', Chain: 'Chain drive' }[car.drive]}</span>
+      </div>
+      <dl className="rows">
+        {car.specs.map((s) => (
+          <div key={s.label}>
+            <dt>{s.label}</dt>
+            <dd>{s.value}</dd>
+            {s.amount !== undefined && <i style={{ '--fill': s.amount } as React.CSSProperties} />}
+          </div>
+        ))}
+      </dl>
+    </>
+  )
+}
+
+function DriveIcon({ drive }: { drive: Vehicle['drive'] }) {
+  if (drive === 'Chain')
+    return (
+      <svg viewBox="0 0 64 28" aria-hidden="true">
+        <path d="M14 14h36" stroke="currentColor" strokeWidth="3" />
+        <circle cx="12" cy="14" r="8" fill="none" stroke="currentColor" strokeWidth="3" />
+        <circle cx="52" cy="14" r="8" fill="none" stroke="currentColor" strokeWidth="3" opacity=".35" />
+      </svg>
+    )
+  const front = drive !== 'RWD'
+  const rear = drive !== 'FWD'
+  const axle = (x: number, on: boolean) => (
+    <g opacity={on ? 1 : 0.3}>
+      <path d={`M${x} 5v18`} stroke="currentColor" strokeWidth="2.5" />
+      <rect x={x - 5} y="1" width="10" height="5" rx="1" fill="currentColor" />
+      <rect x={x - 5} y="22" width="10" height="5" rx="1" fill="currentColor" />
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 64 28" aria-hidden="true">
+      {axle(12, rear)}
+      {axle(52, front)}
+      <path d={rear ? 'M12 14h32' : 'M42 14h10'} stroke="currentColor" strokeWidth="2.5" />
+      <rect x="36" y="10" width="11" height="8" rx="1.5" fill="currentColor" />
+    </svg>
+  )
+}
+
+function Settings(p: {
+  close: () => void
+  quality: string
+  setQuality: (v: string) => void
+  rotate: string
+  setRotate: (v: string) => void
+  saved: [number, number] | null
+}) {
+  const box = useRef<HTMLDialogElement>(null)
+  useEffect(() => box.current?.focus(), [])
+  const choice = (label: string, value: string, set: (v: string) => void, options: [string, string][]) => (
+    <fieldset>
+      <legend>{label}</legend>
+      {options.map(([v, text]) => (
+        <button key={v} aria-pressed={v === value} onClick={() => set(v)}>
+          {text}
+        </button>
+      ))}
+    </fieldset>
+  )
+  return (
+    <dialog open className="settings" ref={box} tabIndex={-1} aria-label="Settings" onKeyDown={(e) => e.key === 'Escape' && p.close()}>
+      <div className="settings-head">
+        <h2>Settings</h2>
+        <button onClick={p.close}>Done</button>
+      </div>
+      {choice('Graphics', p.quality, p.setQuality, [
+        ['high', 'Best quality'],
+        ['saver', 'Battery saver'],
+      ])}
+      {choice('Turntable', p.rotate, p.setRotate, [
+        ['off', 'Off'],
+        ['on', 'Rotate slowly'],
+      ])}
+      <h3>Offline</h3>
+      <p>
+        {p.saved
+          ? `${p.saved[0]} of ${p.saved[1]} vehicles are saved on this phone.`
+          : 'Vehicles are saved on this phone once the app is opened from its published address.'}
+      </p>
+      <h3>Model credits</h3>
+      {vehicles.map((v) => (
+        <p key={v.id}>
+          {v.year} {v.make} {v.model}: based on{' '}
+          <a href={v.credit.url} target="_blank" rel="noreferrer">
+            {v.credit.title}
+          </a>{' '}
+          by {v.credit.author},{' '}
+          <a href={v.credit.licenseUrl} target="_blank" rel="noreferrer">
+            {v.credit.license}
+          </a>
+          . {v.credit.changes}
+        </p>
+      ))}
+      <p>A personal, noncommercial project. Not affiliated with any manufacturer.</p>
+    </dialog>
+  )
+}

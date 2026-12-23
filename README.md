@@ -1,0 +1,72 @@
+# The Garage
+
+A personal, noncommercial automotive museum. It is a web app that installs on an iPhone from Safari and works offline.
+
+React + TypeScript for the interface, Three.js (WebGL 2) for the showroom, Blender for models and baked lighting, GitHub Pages for hosting.
+
+## Install on an iPhone
+
+1. Open the site in **Safari**.
+2. Tap Share, then **Add to Home Screen**, then Add.
+3. Open it once from the Home Screen while online and wait for "Saved on this phone" at the bottom left. After that it works offline.
+
+No Mac, Xcode, developer account or renewals are involved. New versions arrive on their own the next time the app is opened online.
+
+## Controls
+
+Drag to turn the vehicle, pinch to zoom, double-tap to reset. **Inspect** hides the panels. If the phone's rotation is locked, the app turns itself sideways.
+
+## Run it on a PC
+
+Needs Node 22 or newer.
+
+```
+cd app
+npm install
+npm run dev
+```
+
+`npm run build` type-checks and writes the finished site to `app/dist`. `npm run preview` serves that build; offline mode only exists there and on the published site.
+
+## Publish
+
+```
+powershell -ExecutionPolicy Bypass -File publish.ps1
+```
+
+This builds the app and pushes `app/dist` to the `gh-pages` branch, which GitHub Pages serves.
+
+## Add a vehicle
+
+Create `app/src/vehicles/<id>/` with four files. Nothing needs registering, and no app code changes.
+
+| File | What it is |
+| --- | --- |
+| `vehicle.json` | Name, year, category, specs, ownership, notes, credit. Copy the Sequoia's. |
+| `model.glb` | The model: metres, ground at 0, centred, front facing +Z (glTF) |
+| `shadow.webp` | The baked floor shadow, 8 × 8 m |
+| `thumb.webp` | The picture in the strip |
+
+The last three come from the Blender pipeline:
+
+1. Put the downloaded original in `assets/original/` (it is not committed) and record it in `docs/ASSETS.md`.
+2. Write `blender/vehicles/<name>.py` with `build(root, materials)` that returns the objects: metres, Z up, front towards -Y. `toyota_sequoia_2001.py` is a full example; a model that is already good only needs scaling, centring and materials from the palette in `blender/vehicle.py`.
+3. Run `blender\build-vehicle.ps1 <name> <id>`.
+
+Motorcycles work the same way; use `"drive": "Chain"`. Aim for under 300,000 triangles and 3 MB per vehicle.
+
+Ownership details and notes are plain text in `vehicle.json`. The site is public, so leave out anything private.
+
+## Folders
+
+| Path | Contents |
+| --- | --- |
+| `app/` | The web app |
+| `app/src/scene.ts` | Showroom rendering: camera, floor reflections, materials, quality levels |
+| `app/src/vehicles/` | One folder per vehicle |
+| `app/public/showroom/` | Baked showroom, made by `blender/showroom.py` |
+| `blender/` | Model and lighting scripts |
+| `docs/` | Asset records and setup report |
+| `screenshots/` | Pictures of the app |
+
+See `PROJECT_STATUS.md` for where things stand and `TASKS.md` for what is next.

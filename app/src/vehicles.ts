@@ -1,0 +1,43 @@
+/**
+ * Every folder in src/vehicles is one vehicle: vehicle.json, model.glb, shadow.webp, thumb.webp.
+ * Drop a folder in and it appears in the garage; nothing needs registering.
+ */
+export type VehicleInfo = {
+  order: number
+  year: number
+  make: string
+  model: string
+  category: string
+  /** drivetrain diagram in the specs panel */
+  drive: 'RWD' | 'FWD' | 'AWD' | 'Chain'
+  /** starting angle in radians, when the default three-quarter view does not flatter it */
+  yaw?: number
+  /** amount is the bar's fill from 0 to 1; leave it out for plain text */
+  specs: { label: string; value: string; amount?: number }[]
+  ownership: { owner?: string; acquired?: string; mileage?: string; color?: string; status?: string }
+  notes?: string
+  credit: { title: string; author: string; url: string; license: string; licenseUrl: string; changes: string }
+}
+
+export type Vehicle = VehicleInfo & { id: string; modelUrl: string; shadowUrl: string; thumbUrl: string }
+
+const info = import.meta.glob<VehicleInfo>('./vehicles/*/vehicle.json', { eager: true, import: 'default' })
+const files = import.meta.glob<string>('./vehicles/*/*.{glb,webp}', { eager: true, query: '?url', import: 'default' })
+
+export const vehicles: Vehicle[] = Object.entries(info)
+  .map(([path, v]) => {
+    const dir = path.slice(0, path.lastIndexOf('/'))
+    const file = (name: string) => {
+      const url = files[`${dir}/${name}`]
+      if (!url) throw new Error(`${dir} is missing ${name}`)
+      return url
+    }
+    return {
+      ...v,
+      id: dir.split('/').pop()!,
+      modelUrl: file('model.glb'),
+      shadowUrl: file('shadow.webp'),
+      thumbUrl: file('thumb.webp'),
+    }
+  })
+  .sort((a, b) => a.order - b.order)

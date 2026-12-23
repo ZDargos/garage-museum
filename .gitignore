@@ -1,0 +1,9 @@
+node_modules/
+app/dist/
+app/dev-dist/
+blender/out/
+__pycache__/
+*.blend1
+.claude/
+# downloaded originals stay on this PC; docs/ASSETS.md says where each came from
+assets/original/
