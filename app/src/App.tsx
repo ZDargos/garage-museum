@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Garage, STYLES, type Style } from './garage'
 import { Showroom, type Quality } from './scene'
 import { vehicles, type Vehicle } from './vehicles'
 import { saveVehicles } from './offline'
@@ -12,6 +13,8 @@ const OWNERSHIP = [
   ['color', 'Color'],
   ['status', 'Status'],
 ] as const
+
+const assets = (v: Vehicle) => ({ id: v.id, model: v.modelUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim })
 
 const read = (key: string, fallback: string) => localStorage.getItem(key) ?? fallback
 
@@ -51,6 +54,7 @@ export default function App() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Specs')
   const [inspect, setInspect] = useState(false)
   const [settings, setSettings] = useState(false)
+  const [garage, setGarage] = useStored('garage', 'night')
   const [quality, setQuality] = useStored('quality', 'high')
   const [rotate, setRotate] = useStored('rotate', 'off')
   const [saved, setSaved] = useState<[number, number] | null>(null)
@@ -58,8 +62,12 @@ export default function App() {
   const car = vehicles[index]
 
   useEffect(() => {
-    const s = new Showroom(canvas.current!)
+    const walk = garage in STYLES
+    const s = walk ? new Garage(canvas.current!, garage as Style, vehicles.map(assets)) : new Showroom(canvas.current!)
     room.current = s
+    setReady(false)
+    setBusy(true)
+    setError('')
     if (import.meta.env.DEV) Object.assign(window, { showroom: s })
     const fit = new ResizeObserver(() => s.resize(stage.current!.clientWidth, stage.current!.clientHeight))
     fit.observe(stage.current!)
@@ -72,7 +80,7 @@ export default function App() {
       room.current = null
       s.dispose()
     }
-  }, [])
+  }, [garage])
 
   useEffect(() => {
     saveVehicles((done, total) => setSaved([done, total]))
@@ -82,19 +90,25 @@ export default function App() {
     if (!ready) return
     if (!car) return setBusy(false)
     let current = true
-    setBusy(true)
+    const s = room.current
+    const walk = s instanceof Garage
+    if (!walk) setBusy(true)
     setError('')
     localStorage.setItem('vehicle', car.id)
-    // let the curtain close before the swap
-    const wait = new Promise((r) => setTimeout(r, 260))
+    // the single showroom swaps vehicles behind a closed curtain; in the others the camera travels
+    const wait = new Promise((r) => setTimeout(r, walk ? 0 : 260))
     wait
-      .then(() => (current ? room.current?.show({ model: car.modelUrl, shadow: car.shadowUrl, yaw: car.yaw, dist: car.dist, aim: car.aim }) : undefined))
+      .then(() => (current ? s?.show(assets(car), index) : undefined))
       .then(
         () => current && setBusy(false),
-        () => current && setError(`${car.model} is not saved on this phone yet. Connect to the internet and select it again.`),
+        () => {
+          if (!current) return
+          setBusy(true)
+          setError(`${car.model} is not saved on this phone yet. Connect to the internet and select it again.`)
+        },
       )
     return () => void (current = false)
-  }, [ready, car])
+  }, [ready, car, index])
 
   useEffect(() => room.current?.setQuality(quality as Quality), [quality, ready])
   useEffect(() => {
@@ -158,6 +172,7 @@ export default function App() {
     <div className={`app ${portrait ? 'turned' : ''} ${inspect ? 'inspect' : ''}`}>
       <div className="stage" ref={stage}>
         <canvas
+          key={garage}
           ref={canvas}
           tabIndex={0}
           role="img"
@@ -251,7 +266,7 @@ export default function App() {
       </footer>
 
       {settings && (
-        <Settings close={() => setSettings(false)} quality={quality} setQuality={setQuality} rotate={rotate} setRotate={setRotate} saved={saved} />
+        <Settings close={() => setSettings(false)} garage={garage} setGarage={setGarage} quality={quality} setQuality={setQuality} rotate={rotate} setRotate={setRotate} saved={saved} />
       )}
     </div>
   )
@@ -307,6 +322,8 @@ function DriveIcon({ drive }: { drive: Vehicle['drive'] }) {
 
 function Settings(p: {
   close: () => void
+  garage: string
+  setGarage: (v: string) => void
   quality: string
   setQuality: (v: string) => void
   rotate: string
@@ -331,6 +348,11 @@ function Settings(p: {
         <h2>Settings</h2>
         <button onClick={p.close}>Done</button>
       </div>
+      {choice('Garage', p.garage, p.setGarage, [
+        ['night', 'Night garage'],
+        ['warehouse', 'Warehouse'],
+        ['showroom', 'Single showroom'],
+      ])}
       {choice('Graphics', p.quality, p.setQuality, [
         ['high', 'Best quality'],
         ['saver', 'Battery saver'],

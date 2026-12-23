@@ -1,7 +1,7 @@
 """2026 GMC Sierra 1500 Denali, from a Sierra 2500 HD Denali of the same family, scaled to the 1500's wheelbase. Number
 plates, stickers and tow hitch left out."""
 import numpy as np
-from convert import adder, dressed, stand
+from convert import adder, dressed, front_clear, stand
 
 PAINT = ((0.74, 0.74, 0.73), 0.0, 0.28)
 LOOK = {f"material_{k}": v for v, ks in {
@@ -16,9 +16,12 @@ def build(root, mat):
     R = np.array([(-d[1], d[0], 0), (-d[0], -d[1], 0), (0, 0, 1)])
     for _, s, _ in raw:
         s.P, s.N = s.P @ R.T, s.N @ R.T
-    stand(raw, 3.745)
+    stand(raw, 3.745, "truck")
     out, add = adder(mat)
     for kind, s, n in raw:
+        if kind == "privacy":
+            front_clear(add, n, s, 0.10)
+            continue
         if kind == "trim":                                          # "Denali HD" on the front doors
             s = s.faces(lambda c: (np.abs(c[:, 0]) < 0.85) | (c[:, 1] < -1.25) | (c[:, 1] > 0) | (c[:, 2] < 0.70) | (c[:, 2] > 0.92))
         add(n, kind, s.faces(lambda c: (c[:, 1] < 2.75) | (np.abs(c[:, 0]) > 0.15) | (c[:, 2] > 0.68)))      # no hitch

@@ -42,10 +42,10 @@ All five sources are from Sketchfab, downloaded 23 December 2026, under Creative
 
 What changed, and what is not exact:
 
-- **Celica** (`toyota_celica_2000.py`): new paint, materials, tyres, brakes and wheel wells. Windows are dark because the source has no cabin. The seven-spoke wheels are the source's.
+- **Celica** (`toyota_celica_2000.py`): new paint, materials, tyres, brakes and wheel wells. The source has no cabin, so the seats and dashboard are the S5's (number 18). Five-spoke wheels made for this project; the design is not Toyota's.
 - **3000GT SL** (`mitsubishi_3000gt_1995.py`): repainted; one wheel was missing and the rest were aftermarket, so all four come from the GTO model below. The source is a 1999 car, so the bumper, headlights and rear wing may be later than a 1995 car's.
-- **3000GT VR-4** (`mitsubishi_3000gt_1991.py`): repainted from purple, GTO lettering removed, cabin mirrored to left-hand drive, door mirrors taken from the 1999 model above.
-- **Eclipse GT** (`mitsubishi_eclipse_2003.py`): body rounded off, repainted from red, GTS badge changed to GT, sample plate blanked, new tyres, brakes and wheel wells. Windows are dark because the source has no cabin.
+- **3000GT VR-4** (`mitsubishi_3000gt_1991.py`): repainted from purple, GTO lettering removed, cabin and door mirrors taken from the 1999 model above.
+- **Eclipse GT** (`mitsubishi_eclipse_2003.py`): body rounded off, repainted from red, GTS badge changed to GT, sample plate blanked, new wheels, tyres, brakes and wheel wells. The source has no cabin, so the seats and dashboard are the S5's (number 18). The wheel design is not Mitsubishi's.
 - **Ninja 500** (`kawasaki_ninja_500_2009.py`): **a Honda underneath.** Thinned to about 197,000 triangles, repainted, Honda markings removed, Kawasaki lettering and a second silencer added. The fairing, headlight, frame, wheels and centre stand are the Honda's shapes. The source page says it was made with AI.
 
 Colours: only the VR-4's red is known. The rest are guesses, chosen by eye, and are left as "Not recorded" in the app.
@@ -73,12 +73,12 @@ What changed, and what is not exact:
 
 - **MR2** (`toyota_mr2_1992.py`): thinned out, add-on front lip removed, new materials and tyres. The tail lamps are the later Japanese shape, and the wheels are the source's.
 - **ZX-7R** (`kawasaki_zx7r_1999.py`): **a Honda VFR400R underneath**, scaled to the ZX-7R's wheelbase. Repainted, lettered, black wheels, new chain, silencer moved to the right. Fairing, frame and single-sided rear arm are the Honda's.
-- **Cobalt SS** (`chevrolet_cobalt_ss_2006.py`): **a Pontiac G5 underneath**, the Cobalt's twin. New grille, bowties and the tall supercharged wing, all by eye. Bumpers and wheels are the G5's. Windows are dark because the source's cabin is crude.
+- **Cobalt SS** (`chevrolet_cobalt_ss_2006.py`): **a Pontiac G5 underneath**, the Cobalt's twin. New grille, bowties and the tall supercharged wing, all by eye. Bumpers are the G5's. The source's cabin is crude, so the seats and dashboard are the S5's (number 18). The wheels were made for this project and are only similar to the Cobalt's.
 - **3000GT, beige** (`mitsubishi_3000gt_1991_beige.py`): the red VR-4 repainted, so it has the VR-4's bodywork. The list does not give its trim.
-- **IS 250** (`lexus_is250_2006.py`): new materials, tyres and brakes.
+- **IS 250** (`lexus_is250_2006.py`): new materials, tyres and brakes. The source has no cabin, so the seats and dashboard are the E320's (number 27).
 - **ZX-9R** (`kawasaki_zx9r_2001.py`): **a 2014 Honda VFR800F underneath**, so the shape is newer than a 2001 ZX-9R. Repainted, Honda markings removed, lettering added. The source page is tagged as made with AI.
-- **GTO** (`pontiac_gto_2005.py`): new materials and tyres. The wheels are borrowed from the MR2 model above and are not Pontiac's design.
-- **Ram** (`dodge_ram_1500_2001.py`): bed and wheelbase stretched 16 in to 154.7 in, rear door seams and handles added, bull bar, roll bar and side steps left out. Overall it is still about 1.5 ft shorter than the real truck, and the wheels are the source's.
+- **GTO** (`pontiac_gto_2005.py`): new materials and tyres. The wheels were made for this project and are not Pontiac's design.
+- **Ram** (`dodge_ram_1500_2001.py`): bed and wheelbase stretched 16 in to 154.7 in, rear door seams and handles added, bull bar, roll bar and side steps left out. Overall it is still about 1.5 ft shorter than the real truck, and the wheels were made by eye for this project.
 - **Intruder 1400** (`suzuki_intruder_1400_1998.py`): **a Yamaha XV1000 underneath**, scaled to the Intruder's wheelbase, painted, backrest left out. Engine, tank and wheels are the Yamaha's.
 - **Mustang Cobra** (`ford_mustang_cobra_2003.py`): from the 2000 Cobra R. Body rounded off, race wing and side pipes removed, plain spoiler, lamps and tyres added. The front bumper and hood are the Cobra R's.
 
@@ -124,7 +124,7 @@ Same terms as above: all from Sketchfab, downloaded 23 December 2026, Creative C
 | 40 | 2026 GMC Sierra 1500 Denali | "GMC SIERRA HD2500" by @brayaj691, https://sketchfab.com/3d-models/gmc-sierra-hd2500-c31554882b074e168ddc65bd6d1e5464 |
 | 41 | 2005 Suzuki GSX-R1000 | "2010 Suzuki GSX-R 750" by Res1n, https://sketchfab.com/3d-models/2010-suzuki-gsx-r-750-4e89148cf5d24374afc4ef6fe4002af0 |
 
-The E320's wheels come from the 1993 MR2 above, and the 1997 3000GT's from the "Mitsubish GTO" above.
+The E320's and Dakota's wheels were made by eye for this project, and the 1997 3000GT's come from the "Mitsubish GTO" above.
 
 **Built from a different vehicle, so the shape is not right in places:**
 
@@ -168,9 +168,15 @@ Specification sources:
 - **Page does not state the origin:** S5 (another account has posted the same model), Elantra N, GSX-R750, X5 (a commenter there wrote "ripped"), 2012 Mustang, Sierra HD.
 - **Part or material names look like game files:** GSX-R750, Street Bob and Sierra HD (Grand Theft Auto mod style), E320 (BeamNG.drive; parts named after the game's own car are left out), RS 660 and Corvette Z06.
 
-## Showroom
+## Wheels, tyres and glass
 
-Made from scratch for this project by `blender/showroom.py`, including its textures and lighting. No outside assets.
+On 23 December 2026 all 41 vehicles were brought to one standard: tyres with real tread blocks or cut grooves (`blender/wheels.py`), see-through windows with a cabin behind them, and tinted motorcycle windscreens. Tread patterns are generic, not a tyre maker's design. Vehicles whose own tyres already had good tread kept them.
+
+The versions from before that are kept under the git tag `before-garages`; the README says how to bring one back.
+
+## Garages
+
+The single showroom (`blender/showroom.py`), the night garage and the warehouse (`blender/garage.py`) were made from scratch for this project, including their textures, lighting and wall art. No outside assets. The night garage and warehouse take their mood from two Forza screenshots the owner supplied; nothing was copied out of those games.
 
 ## Looked at but not used
 

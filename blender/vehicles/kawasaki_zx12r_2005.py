@@ -6,7 +6,7 @@ from meshkit import join
 
 VIEW = (8.2, 0.60)
 PAINT = ((0.006, 0.022, 0.130), 0.55, 0.28)
-LOOK = {"Blue_Paint": "paint", "Line04": "steel", "14_": "steel", "15_": "trim", "16_": "saddle", "17_": "alloy", "18_": "trim", "Material_332": "tint",
+LOOK = {"Blue_Paint": "paint", "Line04": "steel", "14_": "steel", "15_": "trim", "16_": "saddle", "17_": "alloy", "18_": "trim", "Material_332": "screen",
         "Material_485": "lens_clear", "Material_489": "lens_red", "01_-_Default654": "lens_amber", "20_": "lens_amber", "Material_226": "dash",
         "23_": "lens_clear", "Metal_Chrome": "chrome", "01_": "steel", "03_": "steel", "04_": "steel", "Material_1": "steel", "Material_64": "trim"}
 NAMES = {"Cylinder07_16": "rubber", "Cylinder08_16": "rubber", "Object12__0": "paint"}
@@ -16,7 +16,7 @@ def build(root, mat):
     recolour(mat, "saddle", "seat", (0.012, 0.012, 0.013))
     recolour(mat, "white", "paint", (0.75, 0.75, 0.75))
     raw = dressed(root, "suzuki-hayabusa", mat, LOOK, NAMES, turn=2)
-    stand(raw, 1.440)
+    stand(raw, 1.440, "sport")
     out, add = adder(mat)
     for kind, s, n in raw:
         add(n, kind, s)

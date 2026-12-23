@@ -2,7 +2,7 @@
 Repainted green with Kawasaki lettering, black wheels, silencer moved to the right."""
 import numpy as np
 from mathutils.bvhtree import BVHTree
-from convert import adder, decal, load, place, recolour, rounder
+from convert import adder, decal, load, place, recolour, retyred, rounder
 from meshkit import Soup, sweep
 
 VIEW = (8.2, 0.60)
@@ -12,7 +12,7 @@ LOOK = {"old_rusted_metal_": "steel", "old_rusted_metal": "steel", "rough_matel"
         "Material.020": "trim", "Material.023": "dark", "Material.024": "steel", "Material.015": "reflector", "Material.016": "reflector",
         "Material.017": "dash", "Material.025": "reflector", "rubbers": "rubber", "black_paint": "trim", "white_paint": "trim",
         "glass": "lens_clear", "mirror": "chrome"}
-SPECIAL = {34: "saddle", 56: "alloy", 78: "reflector", 82: "tint", 85: "lens_amber", 87: "lens_amber", 89: "lens_amber", 91: "lens_amber", 95: "lens_red", 96: "lens_red"}
+SPECIAL = {34: "saddle", 56: "alloy", 78: "reflector", 82: "screen", 85: "lens_amber", 87: "lens_amber", 89: "lens_amber", 91: "lens_amber", 95: "lens_red", 96: "lens_red"}
 PANELS = (26, 47, 81)                                            # front mudguard, tank with tail, fairing
 CHAIN = (7, 8)                                                   # it hung loose; a new one is made below
 PIPES = (56, 74)                                                 # silencer and its link pipe
@@ -25,11 +25,16 @@ def build(root, mat):
     recolour(mat, "saddle", "seat", (0.012, 0.012, 0.013))
     recolour(mat, "black", "paint", (0.008, 0.008, 0.009))
     out, add = adder(mat)
+    tyres = []
     for i, (s, m) in raw.items():
         if i in PANELS or i in CHAIN:
             continue
         base = m if m in LOOK else m.rsplit(".", 1)[0]
+        if i not in SPECIAL and LOOK[base] == "rubber" and s.P[:, 2].min() < 0.05:   # the rest are hoses
+            tyres.append(s)
+            continue
         add(f"part{i}", SPECIAL.get(i) or LOOK[base], s.mirrored() if i in PIPES else s)
+    add("tyres", "rubber", *retyred(tyres, "sport"))
     lo, hi = raw[114][0].box()                                   # rear sprocket
     (x, y1, z1), r1 = (lo + hi) / 2, (hi[1] - lo[1]) / 2
     y0, z0, r0 = 0.16, z1 + 0.03, 0.040                          # front sprocket, behind the frame

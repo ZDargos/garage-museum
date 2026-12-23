@@ -43,12 +43,13 @@ def build(root, mat):
     maps = picture("zx9r", half(out)), picture("zx9r_surface", half(np.dstack([np.ones_like(rough), rough, metal]))[::2, ::2], True)
     mat["fairing"], mat["bike"] = textured("fairing", *maps, coat=1.0), textured("bike", *maps)
     uv = s.U[s.F].mean(1) % 1 * SIZE
-    painted = (body | screen | tail_lamp)[uv[:, 1].astype(int) % SIZE, uv[:, 0].astype(int) % SIZE]
+    painted, clear = [m[uv[:, 1].astype(int) % SIZE, uv[:, 0].astype(int) % SIZE] for m in (body | tail_lamp, screen)]
     place([s], FRONT, REAR, 0.0, 0.0, WB)
     s.P[:, 2] -= np.quantile(s.P[:, 2], 0.0002)
     out, add = adder(mat)
     add("fairing", "fairing", Soup(s.P, s.N, s.F[painted], s.U).compact())
-    add("bike", "bike", Soup(s.P, s.N, s.F[~painted], s.U).compact())
+    add("bike", "bike", Soup(s.P, s.N, s.F[~painted & ~clear], s.U).compact())
+    add("screen", "screen", Soup(s.P, s.N, s.F[clear]).compact())
     recolour(mat, "white", "paint", (0.75, 0.75, 0.75))
     tree = BVHTree.FromPolygons(s.P.tolist(), s.F[painted].tolist())
     for side in (1, -1):

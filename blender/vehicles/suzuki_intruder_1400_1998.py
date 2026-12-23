@@ -1,7 +1,7 @@
 """1998 Suzuki Intruder 1400, from an untextured Yamaha XV1000, the same kind of narrow air-cooled V-twin cruiser:
 painted black and chrome here, backrest left out."""
 import numpy as np
-from convert import adder, load, place, recolour, rounder
+from convert import adder, load, place, recolour, retyred, rounder
 from meshkit import Soup
 
 VIEW = (8.2, 0.60)
@@ -18,7 +18,7 @@ LOOK = {
     "lens_amber": (74, 76),
     "lens_red": (50, 136),
 }
-ROUND = {138: 1, 142: 1, 144: 2, 34: 1, 176: 1, 178: 1, 78: 1, 80: 1}
+ROUND = {144: 2, 34: 1, 176: 1, 178: 1, 78: 1, 80: 1}
 SKIP = (48, 198, 200, 202, 204, 206)                             # backrest
 
 
@@ -31,6 +31,7 @@ def build(root, mat):
     recolour(mat, "saddle", "seat", (0.012, 0.012, 0.013))
     of = {i: look for look, ids in LOOK.items() for i in ids}
     out, add = adder(mat)
+    add("tyres", "rubber", *retyred([raw.pop(i) for i in (138, 142)], "cruiser"))
     for i, s in raw.items():
         add(f"part{i}", of.get(i, "chrome"), rounder(s, ROUND.get(i, 0)))
     return out

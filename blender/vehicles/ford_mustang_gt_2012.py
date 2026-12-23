@@ -11,4 +11,4 @@ LOOK = {"Body": "paint", "Body_carbone": "trim", "Interior": "dash", "Interior_m
 
 
 def build(root, mat):
-    return ready(root, "ford-shelby-2012", mat, LOOK, 2.720)[0]
+    return ready(root, "ford-shelby-2012", mat, LOOK, 2.720, tread="sport")[0]

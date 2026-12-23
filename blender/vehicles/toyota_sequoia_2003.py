@@ -13,7 +13,8 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshkit import (Soup, join, to_object, smooth, curve, rounded, resample, offset, dist, with_normals,
-                     panel, push, rim, sweep, lathe, faced)
+                     panel, push, rim, sweep, lathe, faced, wall_of)
+from wheels import alloy
 
 SRC = "assets/original/toyota-tundra-sketchfab/unzipped/source/toyota_tundra.glb"
 WB_TUNDRA, WB = 3.5687, 3.000          # 140.5 in and 118.1 in
@@ -385,7 +386,7 @@ def build(root, mat):
 
     # ---- wheels ----
     tyre, disc = make_tyre(), lathe([(-0.012, 0.09), (-0.012, 0.165), (0.012, 0.165), (0.012, 0.09)], 48)
-    wheel, nuts, pockets = make_wheel()
+    wheel, nuts, pockets = alloy()
     for i, (sx, y) in enumerate(((1, 0.0), (-1, 0.0), (1, WB), (-1, WB))):
         name = f"wheel_{'FR'[i // 2]}{'LR'[i % 2]}"
         place = lambda s, x: Soup(s.P + (x, y, AXLE_Z), s.N, s.F)
@@ -426,41 +427,6 @@ def skin(soup, guide, us, zs, lift):
         at, way = guide(u)
         return np.column_stack([at + way * (basis(u, z) @ k - (lift(u, z) if callable(lift) else lift))[:, None], z])
     return fn
-
-
-def wall_of(loop, fn, out, depth, outward=False):
-    """The cut edge of a loop, facing into it (a hole) or away from it (a raised piece)."""
-    s = rim(loop, fn, out, 0, depth)
-    away = np.einsum("ij,ij->", s.N, s.P - s.P.mean(0)) > 0
-    return faced(s if away == outward else Soup(s.P, -s.N, s.F))
-
-
-def make_wheel():
-    """17 in alloy with five split spokes and six nuts, facing +X: (metal, nuts, nut pockets)."""
-    at = lambda r, a: (r * np.cos(np.radians(a)), r * np.sin(np.radians(a)))
-    holes = []
-    for k in range(5):
-        c = 90 + 72 * k
-        turn = lambda r, t: at(np.hypot(r, t), c + np.degrees(np.arctan2(t, r)))
-        holes.append(rounded([turn(0.102, -0.006), turn(0.198, -0.014), turn(0.198, 0.014), turn(0.102, 0.006)], [0.005, 0.006, 0.006, 0.005], 0.006))
-        m = c + 36
-        holes.append(rounded([at(0.090, m - 10), *[at(0.200, m + a) for a in (-24, -12, 0, 12, 24)], at(0.090, m + 10)], [0.010, 0.014, 0.05, 0.05, 0.05, 0.014, 0.010], 0.008))
-    depth = curve([0, 0.05, 0.075, 0.105, 0.150, 0.209], [0.074, 0.074, 0.072, 0.068, 0.072, 0.086])
-
-    def face(y, z):
-        q = np.stack([y, z], 1)
-        d = np.min([dist(h, q, True) for h in holes], 0)
-        return np.stack([depth(np.hypot(y, z)) - 0.006 * np.clip(1 - d / 0.010, 0, 1) ** 2, y, z], 1)
-    a = np.linspace(0, 2 * np.pi, 97)[:-1]
-    ring = 0.209 * np.stack([np.cos(a), np.sin(a)], 1)
-    near = np.concatenate([offset(h, o) for h in holes for o in (0.0045, 0.0095)])
-    metal = [panel(ring, holes, face, (1, 0, 0), 0.016, near)[0]] + [wall_of(h, face, (1, 0, 0), -0.028) for h in holes]
-    metal.append(lathe([(0.102, 0.2290), (0.109, 0.2265), (0.110, 0.2220), (0.107, 0.2160), (0.086, 0.2088), (0.02, 0.200), (-0.10, 0.196)], 72))
-    metal.append(lathe([(0.0745, 0.036), (0.081, 0.034), (0.083, 0.026), (0.0835, 0.0005)], 32))
-    turned = lambda s, k: Soup(s.P + (0, *at(0.0698, 60 * k + 30)), s.N, s.F)
-    nut = lathe([(0.070, 0.0105), (0.083, 0.0105), (0.086, 0.007), (0.086, 0.0005)], 12)
-    pocket = lathe([(0.0745, 0.0155), (0.0745, 0.0005)], 24)
-    return join(*[faced(m) for m in metal]), join(*[turned(nut, k) for k in range(6)]), join(*[turned(pocket, k) for k in range(6)])
 
 
 def convex_hull(p):

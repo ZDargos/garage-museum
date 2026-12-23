@@ -1,8 +1,8 @@
 """2005 Pontiac GTO, from a drag-racing version: its engine, roll cage, wheelie bars, parachute, cut bumpers and big wing
-are left out. It had no wheels, so it borrows the MR2's five-spoke ones."""
+are left out. It had no wheels; new five-spoke ones."""
 import numpy as np
-from convert import adder, disc, housings, load, place, road_tyre, wheels
-from meshkit import Soup, join
+from convert import adder, brake, car_tyre, housings, load, place, rims, wheels
+from meshkit import Soup
 
 PAINT = ((0.0045, 0.0045, 0.005), 0.0, 0.25)
 ALL = range(200)
@@ -18,8 +18,6 @@ WB, TYRE_R = 2.789, 0.326
 
 
 def build(root, mat):
-    wheel = [s for n, (s, _) in load(root, "toyota-mr2-1993-small").items() if n.startswith(("WheelFrontLeft", "WheelNutsFrontLeft"))]
-    wheel = join(*[Soup((s.P - (0.755, -1.20, 0.320)) * 1.05, s.N, s.F) for s in wheel])
     pieces = []
     for n, (s, _) in load(root, "pontiac-gto").items():
         base, _, number = n.partition("-material")
@@ -35,7 +33,7 @@ def build(root, mat):
     out, add = adder(mat)
     for n, look, s in pieces:
         add(n, look, s)
-    wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", road_tyre(TYRE_R, 0.235, 0.226), 0.790), ("steel", disc(0.148), 0.760),
-           ("alloy", wheel, 0.790))
+    wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", car_tyre(TYRE_R, 0.235, 0.229), 0.790), ("steel", brake(0.148), 0.745),
+           *rims(0.231, "five", 5, 0.788))
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.86, TYRE_R * 1.13, TYRE_R))
     return out

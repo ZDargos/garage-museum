@@ -1,6 +1,6 @@
 """2017 Chevrolet Camaro SS 1LE, from a 2019 Camaro: white with the 1LE's black bonnet, mirrors, wing and wheels. The 2019
 front and tail lamps differ. The heaviest parts come from a thinned copy, see docs/ASSETS.md."""
-from convert import adder, dressed, stand
+from convert import adder, dressed, front_clear, stand
 
 PAINT = ((0.74, 0.74, 0.73), 0.0, 0.28)
 LOOK = {"chrome": "reflector", "Brushed": "steel", "tire": "rubber", "Material_2147474750": "dash", "color": "paint", "glass": "lens_clear",
@@ -19,5 +19,8 @@ def build(root, mat):
     stand(raw, 2.812)
     out, add = adder(mat)
     for kind, s, n in raw:
-        add(n, kind, s)
+        if kind == "privacy":
+            front_clear(add, n, s, 0.62)
+        else:
+            add(n, kind, s)
     return out

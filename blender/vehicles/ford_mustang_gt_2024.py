@@ -10,4 +10,4 @@ LOOK = {"CarPaint2": "paint", "Weels": "wheel", "Silver": "chrome", "WindowGlass
 def build(root, mat):
     mat["wheel"] = mat["trim"].copy()
     names = {"CaliperLR_Car": "lens_red", "CaliperLF_Car": "lens_red", "rUMPF.001_WindowGlass": "glass"}
-    return ready(root, "ford-mustang-2018", mat, LOOK, 2.720, names, turn=2)[0]
+    return ready(root, "ford-mustang-2018", mat, LOOK, 2.720, names, turn=2, tread="sport")[0]

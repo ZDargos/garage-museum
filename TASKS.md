@@ -2,7 +2,7 @@
 
 ## Next
 
-- [ ] Owner's review of vehicles 17 to 41
+- [ ] Owner's review of the new garages, wheels and glass; decide whether to keep all three garages
 - [ ] Real colours for everything except the two 1991 3000GTs (current ones are guesses)
 - [ ] Which engine or trim: MR2 (base or Turbo), Cobalt SS (2.4 or supercharged), beige 3000GT, Ram, IS 250 (rear or all-wheel drive), Dakota, E320, Sierra 1500
 - [ ] Sequoia: trim (SR5 or Limited; the model has the Limited's wheels) and two- or four-wheel drive
@@ -16,6 +16,8 @@
 
 ## Done
 
+- [x] Night garage and warehouse with a gliding camera, chosen in Settings
+- [x] Real tyre tread and see-through glass on all 41 (older versions kept under the git tag `before-garages`)
 - [x] Showroom: model, baked lighting, floor reflections
 - [x] Toyota Sequoia, confirmed running well on the iPhone; since changed from a 2001 to a 2003, with new wheels, lamps and badges
 - [x] Vehicles 2 to 6: Celica GTS, 3000GT SL, 3000GT VR-4, Eclipse GT, Ninja 500

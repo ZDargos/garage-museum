@@ -1,7 +1,7 @@
 """2003 Ford Mustang Cobra, from a low-polygon model of the 2000 Cobra R: rounded off, side pipes and race wing removed,
 standard spoiler, lamps and tyres added."""
 import numpy as np
-from convert import adder, disc, housings, load, place, road_tyre, rounder, wheels, wing
+from convert import adder, car_tyre, housings, load, place, rounder, wheels, wing
 from meshkit import Soup, join, push
 
 PAINT = ((0.040, 0.043, 0.048), 0.75, 0.30)
@@ -44,6 +44,6 @@ def build(root, mat):
     for i in (1, 2, 3, 4):
         add(f"rim{i}", "alloy", rounder(raw[f"wheel_0{i}_rim_0"], 1))
     add("spoiler", "paint", wing(0.62, 2.13, 1.005, 0.17, 0.90, 0.50))
-    wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", road_tyre(TYRE_R, 0.265, 0.236), 0.736))
+    wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", car_tyre(TYRE_R, 0.265, 0.236), 0.736))
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.84, TYRE_R * 1.12, TYRE_R))
     return out

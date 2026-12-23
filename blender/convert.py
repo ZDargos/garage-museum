@@ -1,10 +1,12 @@
 """Helpers for turning a downloaded model into an app vehicle: loading, repainting textures, rounding off
-low-polygon bodies, and road tyres."""
+low-polygon bodies, wheels, and cabins borrowed from another vehicle."""
+import importlib
 import os
 import bmesh
 import bpy
 import numpy as np
-from meshkit import Soup, faced, join, lathe, sweep, to_object
+from meshkit import Soup, faced, join, sweep, to_object
+from wheels import alloy, brake, car_tyre, retyred
 
 
 def load(root, folder, turn=0):
@@ -64,23 +66,56 @@ def dressed(root, folder, mat, look, names={}, turn=0):
     return out
 
 
-def stand(pieces, wheelbase):
-    """place(), with the axles, ground and middle read off the tyres (the pieces that look like rubber)."""
+def stand(pieces, wheelbase, tread=None):
+    """place(), with the axles, ground and middle read off the tyres (the pieces that look like rubber).
+    tread: replace those tyres by new ones with this pattern."""
     P = np.concatenate([s.P for k, s, _ in pieces if k == "rubber"])
     y = P[:, 1]
     mid = (y.min() + y.max()) / 2
     front, rear = [(q.min() + q.max()) / 2 for q in (y[y < mid], y[y > mid])]
-    return place([s for _, s, _ in pieces], front, rear, P[:, 2].min(), (P[:, 0].min() + P[:, 0].max()) / 2, wheelbase)
+    place([s for _, s, _ in pieces], front, rear, P[:, 2].min(), (P[:, 0].min() + P[:, 0].max()) / 2, wheelbase)
+    if tread:
+        new = retyred([s for k, s, _ in pieces if k == "rubber"], tread)
+        pieces[:] = [p for p in pieces if p[0] != "rubber"] + [["rubber", s, f"tyre{i}"] for i, s in enumerate(new)]
 
 
-def ready(root, folder, mat, look, wheelbase, names={}, turn=0, fix=lambda kind, s: s):
+def ready(root, folder, mat, look, wheelbase, names={}, turn=0, fix=lambda kind, s: s, tread=None):
     """A model that only needs new materials and its real size. fix changes a piece once it stands in place. Returns what adder() does."""
     raw = dressed(root, folder, mat, look, names, turn)
-    stand(raw, wheelbase)
+    stand(raw, wheelbase, tread)
     out, add = adder(mat)
     for kind, s, n in raw:
         add(n, kind, fix(kind, s))
     return out, add
+
+
+def cabin(root, mat, donor, skip=("paint", "glass", "privacy", "lens_clear"), within=((-0.80, -1.00, 0.14), (0.80, 1.50, 1.42)), named=""):
+    """The seats, dashboard and trim of another vehicle in this folder, as (palette look, soup): every part that lies
+    inside the box `within` and whose name starts with `named`."""
+    out = []
+    for o in importlib.import_module(donor).build(root, dict(mat)):
+        look, s = o.data.materials[0].name, Soup.of(o)
+        s.U = None
+        lo, hi = s.box()
+        if look in mat and look not in skip and o.name.startswith(named) and (lo > within[0]).all() and (hi < within[1]).all():
+            out.append((look, s))
+        bpy.data.objects.remove(o)
+    return out
+
+
+def moved(s, scale, shift):
+    return Soup(s.P * scale + shift, s.N / scale, s.F)
+
+
+def lining(body, front, rear, low=0.30, inset=0.022):
+    """The inside of the body shell between two lengths, so a hollow model has doors and a roof seen from within."""
+    s = body.faces(lambda c: (c[:, 1] > front) & (c[:, 1] < rear) & (c[:, 2] > low))
+    return Soup(s.P - s.N * inset, -s.N, s.F[:, ::-1]).compact()
+
+
+def cabin_floor(front, rear, half, z=0.24):
+    P = np.array([(-half, front, z), (half, front, z), (half, rear, z), (-half, rear, z)], float)
+    return Soup(P, np.tile((0, 0, 1.0), (4, 1)), [(0, 1, 2), (0, 2, 3)])
 
 
 # --- textures -------------------------------------------------------------------------------
@@ -227,22 +262,6 @@ def finer(s, size=0.10):
     return s
 
 
-def road_tyre(radius, width, rim):
-    """A street tyre around the X axis: rounded shoulders and four tread grooves."""
-    h, side = width / 2, radius - rim
-    edge = [(h * 0.80, rim), (h * 0.90, rim + side * 0.06), (h, rim + side * 0.38), (h * 0.985, rim + side * 0.62),
-            (h * 0.93, radius - side * 0.12), (h * 0.84, radius - side * 0.035), (h * 0.74, radius - side * 0.008)]
-    tread = []
-    for x in (0.56, 0.20, -0.20, -0.56):
-        x *= h
-        tread += [(x + 0.0045, radius), (x + 0.0035, radius - 0.007), (x - 0.0035, radius - 0.007), (x - 0.0045, radius)]
-    return lathe((edge + tread + [(-x, r) for x, r in edge[::-1]])[::-1], 80, crease=0.5)
-
-
-def disc(radius, x=0.0):
-    return lathe([(x - 0.011, 0.05), (x - 0.011, radius), (x + 0.011, radius), (x + 0.011, 0.05)], 48)
-
-
 def housings(axles, x, radius, height, width=0.30):
     """Dark wheel wells, so nothing shows through behind the wheels."""
     out = []
@@ -279,6 +298,17 @@ def wheels(add, axles, height, *pieces):
             q = s if sx > 0 else s.mirrored()
             for j, y in enumerate(axles):
                 add(f"wheel{i}{sx}{j}", material, Soup(q.P + (sx * x, y, height), q.N, q.F, q.U))
+
+
+def rims(radius, style, lugs, x):
+    """A cast wheel as pieces for wheels(), x from the middle of the car."""
+    return [(m, s, x) for m, s in zip(("alloy", "steel", "dark"), alloy(radius, style, lugs))]
+
+
+def front_clear(add, name, s, pillar):
+    """Tinted windows behind the middle pillar, ordinary glass in front of it."""
+    add(name + "front", "glass", s.faces(lambda c: c[:, 1] < pillar))
+    add(name, "privacy", s.faces(lambda c: c[:, 1] >= pillar))
 
 
 def adder(mat):

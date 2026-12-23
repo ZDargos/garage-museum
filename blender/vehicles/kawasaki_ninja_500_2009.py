@@ -8,7 +8,7 @@ The source is one fused 1.5M-triangle mesh. Thin it out first (from the project 
 """
 import bpy
 import numpy as np
-from convert import adder, load, picture, pixels, textured
+from convert import adder, load, picture, pixels, retyred, textured
 from meshkit import Soup
 
 VIEW = (8.2, 0.60)
@@ -135,7 +135,7 @@ def build(root, mat):
     mat["fairing"], mat["bike"] = textured("fairing", *maps, coat=1.0), textured("bike", *maps)
 
     uv = s.U[s.F].mean(1) % 1 * SIZE
-    painted = (body | light | lamp)[uv[:, 1].astype(int) % SIZE, uv[:, 0].astype(int) % SIZE]
+    painted, clear = [m[uv[:, 1].astype(int) % SIZE, uv[:, 0].astype(int) % SIZE] for m in (body | light | lamp, screen)]
     c = s.P[s.F].mean(1)
     silencer = exhaust(*c.T)
     # to metres, both wheels on the ground
@@ -145,8 +145,16 @@ def build(root, mat):
         q[:, 1], q[:, 2] = q[:, 1] - o + tilt * -q[:, 2], q[:, 2] + tilt * (q[:, 1] - o)
     s.P *= k
     s.P[:, 2] -= np.quantile(s.P[:, 2], 0.0002)
+    c = s.P[s.F].mean(1)                                       # the scan's smooth tyres give way to ones with tread
+    tyre = np.zeros(len(c), bool)
+    for y0, z0 in ((-WB / 2, s.P[:, 2].min() + 0.300), (WB / 2, s.P[:, 2].min() + 0.300)):
+        r = np.hypot(c[:, 1] - y0, c[:, 2] - z0)
+        tyre |= (r > 0.226) & (r < 0.306) & (np.abs(c[:, 0]) < 0.085) & ~painted
     out, add = adder(mat)
+    add("tyres", "rubber", *retyred([Soup(s.P, s.N, s.F[tyre]).compact()], "sport"))
+    painted, clear, rest = painted & ~tyre, clear & ~tyre, ~painted & ~clear & ~tyre
+    add("screen", "screen", Soup(s.P, s.N, s.F[clear]).compact())
     add("fairing", "fairing", Soup(s.P, s.N, s.F[painted], s.U).compact())
-    add("bike", "bike", Soup(s.P, s.N, s.F[~painted], s.U).compact())
+    add("bike", "bike", Soup(s.P, s.N, s.F[rest], s.U).compact())
     add("silencer", "bike", Soup(s.P, s.N, s.F[silencer & ~painted], s.U).compact().mirrored())   # the Ninja has one each side
     return out

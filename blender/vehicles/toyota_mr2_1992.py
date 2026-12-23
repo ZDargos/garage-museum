@@ -2,7 +2,7 @@
 Left out: the add-on front lip and the oversized tyres. The source is thinned twice first, finely for the paint and
 lamps and coarsely for the rest, see docs/ASSETS.md."""
 import numpy as np
-from convert import adder, load, place, road_tyre, wheels
+from convert import adder, car_tyre, load, place, wheels
 from meshkit import Soup
 
 PAINT = ((0.40, 0.005, 0.007), 0.0, 0.30)
@@ -30,6 +30,6 @@ def build(root, mat):
             low = (s.P[:, 1] < -1.4) & (s.P[:, 2] < 0.215)        # it stuck out where the lip was
             s = Soup(np.where(low[:, None], s.P * (0.97, 0.985, 0) + (0, 0, 0.215), s.P), s.N, s.F)
         add(n, look, s)
-    tyre = road_tyre(0.310, 0.205, 0.213 * k)
+    tyre = car_tyre(0.310, 0.205, 0.213 * k, "road")
     wheels(add, (-WB / 2, WB / 2), 0.3135, ("rubber", tyre, 0.755 * k))
     return out

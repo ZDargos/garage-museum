@@ -1,6 +1,6 @@
-"""2006 Lexus IS250. The source has no cabin, so the windows are dark and opaque. Its tyre came from a game and is replaced."""
+"""2006 Lexus IS250. The source has no cabin: seats, dashboard and trim are the Mercedes E320's. Its tyre came from a game and is replaced."""
 import numpy as np
-from convert import adder, disc, load, place, road_tyre, wheels
+from convert import adder, brake, cabin, cabin_floor, car_tyre, lining, load, moved, place, wheels
 from meshkit import Soup, join
 
 PAINT = ((0.36, 0.37, 0.38), 0.80, 0.30)
@@ -23,10 +23,14 @@ def build(root, mat):
     for i, (s, m) in enumerate(raw):
         if m == "glass":
             high = s.P[s.F].mean(1)[:, 2] > 0.98
-            for part, look in ((high, "tint"), (~high, "lens_clear")):
+            for part, look in ((high, "glass"), (~high, "lens_clear")):
                 add(f"glass{i}{look}", look, Soup(s.P, s.N, s.F[part]))
         else:
             add(f"{m}{i}", LOOK[m], Soup(s.P, s.N, s.F))
-    wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", road_tyre(TYRE_R, 0.225, 0.232), 0.765), ("steel", disc(0.155), 0.735),
+    for i, (look, s) in enumerate(cabin(root, mat, "mercedes_e320_wagon_2004")):
+        add(f"cabin{i}", look, moved(s, (0.93, 0.95, 1.0), (0, 0.0, 0.06)))
+    body = join(*[Soup(s.P, s.N, s.F) for s, m in raw if m == ""])
+    add("lining", "dash", lining(body, -0.85, 1.9), cabin_floor(-0.85, 1.7, 0.74))
+    wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", car_tyre(TYRE_R, 0.225, 0.232, "road"), 0.765), ("steel", brake(0.150), 0.715),
            *[(m, Soup(s.P, s.N, s.F), 0.733) for m, s in rim])
     return out

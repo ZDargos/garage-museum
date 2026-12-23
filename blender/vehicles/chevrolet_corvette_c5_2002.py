@@ -7,4 +7,4 @@ LOOK = {"Mesh2Mtl": "paint", "Mesh8Mtl": "own", "Mesh20Mtl": "alloy", "Mesh1Mtl"
 
 
 def build(root, mat):
-    return ready(root, "chevrolet-corvette-c5", mat, LOOK, 2.654, turn=2, fix=lambda k, s: s.reshaded(35) if k == "paint" else s)[0]
+    return ready(root, "chevrolet-corvette-c5", mat, LOOK, 2.654, turn=2, fix=lambda k, s: s.reshaded(35) if k == "paint" else s, tread="sport")[0]

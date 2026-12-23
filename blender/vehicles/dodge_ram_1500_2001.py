@@ -1,8 +1,8 @@
 """2001 Dodge Ram 1500 Quad Cab long bed, from a model of the Club Cab short bed: the bed and wheelbase are stretched by 16 in,
-the bull bar, roll bar and side steps are left out, and rear door seams are added. The file also hides a small Audi, skipped."""
+the bull bar, roll bar and side steps are left out, rear door seams and five-spoke wheels are added. The file also hides a small Audi, skipped."""
 import numpy as np
 from mathutils.bvhtree import BVHTree
-from convert import adder, load, place
+from convert import adder, brake, load, place, rims, wheels
 from meshkit import Soup, join, resample, sweep
 
 PAINT = ((0.70, 0.70, 0.69), 0.0, 0.30)
@@ -13,6 +13,19 @@ WHEELS, HANDLES = (15, 24, 45, 135), (72, 75, 78)
 SKIP = (84, 192, 198)                                            # bull bar, roll bar, side steps
 K = 0.00035                                                      # metres per source unit
 STRETCH = 0.406                                                  # 154.7 in wheelbase instead of 138.7
+
+
+def cast_wheels(add, tyres, lugs):
+    """New rims and brakes inside the given tyres."""
+    P = np.concatenate([s.P[np.unique(s.F)] for s in tyres])
+    for end in (-1, 1):
+        q = P[(P[:, 1] * end > 0) & (P[:, 0] > 0)]
+        lo, hi = q.min(0), q.max(0)
+        x, y, z = (lo + hi) / 2
+        rim = np.percentile(np.hypot(q[:, 1] - y, q[:, 2] - z), 1)
+        print(f"NOTE rim {rim:.3f} x {lo[0]:.3f} {hi[0]:.3f}")
+        out = hi[0] - 0.135
+        wheels(add, (y,), z, *rims(rim + 0.004, "five", lugs, out), ("steel", brake(rim * 0.70), out - 0.045))
 
 
 def build(root, mat):
@@ -26,10 +39,9 @@ def build(root, mat):
         s.P[:, 1] += STRETCH * np.clip((s.P[:, 1] - a) / (b - a), 0, 1) - STRETCH / 2
     out, add = adder(mat)
     for i, (s, m) in raw.items():
-        look = LOOK[m]
-        if i in WHEELS:
-            look = "alloy"
-        add(f"{m}{i}", look, s)
+        if i not in WHEELS:
+            add(f"{m}{i}", LOOK[m], s)
+    cast_wheels(add, [s for s, m in raw.values() if m == "Tires"], 5)
     skin = join(*(s for s, m in raw.values() if m == "Base"))
     tree = BVHTree.FromPolygons(skin.P.tolist(), skin.F.tolist())
     side = lambda a: tree.ray_cast((2, a, 3240 * K), (-1, 0, 0))[0][0]

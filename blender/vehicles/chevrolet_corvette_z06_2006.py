@@ -14,7 +14,7 @@ LOOK |= dict.fromkeys((B + "00031", C + "00031", "Brakelight", "Indicator", "Tai
 
 def build(root, mat):
     raw = dressed(root, "chevrolet-corvette-z06", mat, LOOK, turn=1)
-    stand(raw, 2.685)
+    stand(raw, 2.685, "sport")
     out, add = adder(mat)
     tips = lambda c: (c[:, 1] > 1.75) & (np.abs(c[:, 0]) < 0.45) & (c[:, 2] < 0.36)      # painted like the body in the source
     for kind, s, n in raw:

@@ -20,4 +20,4 @@ def fix(kind, s):
 
 
 def build(root, mat):
-    return ready(root, "bmw-x5", mat, LOOK, 2.933, turn=1, fix=fix)[0]
+    return ready(root, "bmw-x5", mat, LOOK, 2.933, turn=1, fix=fix, tread="road")[0]

@@ -7,19 +7,20 @@ export type Quality = 'high' | 'saver'
 export type VehicleAssets = { model: string; shadow: string; yaw?: number; dist?: number; aim?: number }
 
 const base = import.meta.env.BASE_URL + 'showroom/'
-const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+MeshoptDecoder.useWorkers?.(2) // unpacks models off the main thread, so loading does not stall the picture
+export const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const textures = new THREE.TextureLoader()
 
-const PROFILE = {
+export const PROFILE = {
   high: { ratio: 2, mirror: 0.5, aniso: 8 },
   saver: { ratio: 1.25, mirror: 0.25, aniso: 2 },
 }
-const VIEW = { yaw: 0.92, pitch: 0.12, dist: 9.2, aim: 0.88 }
+export const VIEW = { yaw: 0.92, pitch: 0.12, dist: 9.2, aim: 0.88 }
 const LIMIT = { pitch: [0.03, 0.42], dist: [0.46, 1.065] } // dist: times the starting distance
-const SHADOW_SIZE = 8 // metres covered by a vehicle's baked floor shadow; must match blender/vehicle.py
+export const SHADOW_SIZE = 8 // metres covered by a vehicle's baked floor shadow; must match blender/vehicle.py
 
-async function bakedMap(name: string) {
-  const t = await textures.loadAsync(`${base}${name}.webp`)
+export async function bakedMap(url: string) {
+  const t = await textures.loadAsync(url)
   t.colorSpace = THREE.SRGBColorSpace
   t.flipY = false
   return t
@@ -60,35 +61,72 @@ function useGlassBlend(m: THREE.Material) {
   m.customProgramCacheKey = () => 'glass-blend'
 }
 
+/** Loads a vehicle and its floor shadow, with the app's own shading applied. */
+export async function loadVehicle(v: VehicleAssets, aniso: number) {
+  const [model, shadow] = await Promise.all([gltf.loadAsync(v.model), textures.loadAsync(v.shadow)])
+  shadow.flipY = false
+  shadow.generateMipmaps = false
+  shadow.minFilter = THREE.LinearFilter
+  model.scene.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    const m = mesh.material as THREE.MeshPhysicalMaterial
+    if (m.map) m.map.anisotropy = aniso
+    if (m.transparent) {
+      useGlassBlend(m)
+      m.side = THREE.FrontSide
+      m.depthWrite = false
+      mesh.renderOrder = 2
+    } else if (mesh.geometry.hasAttribute('color')) useVertexAO(m)
+  })
+  return { model: model.scene, shadow }
+}
+
+/** GLSL for a polished floor: the mirrored view, blurred through mip levels. */
+export const MIRROR = `
+  uniform sampler2D tMirror;
+  uniform vec2 screen;
+  vec3 mirrored(float spread, float level) {
+    vec2 uv = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y) / screen;
+    vec3 sum = vec3(0.0);
+    for (int i = -2; i <= 2; i++) {
+      float o = float(i);
+      sum += textureLod(tMirror, uv + vec2(o * 0.24, o) * spread / screen, level).rgb * (0.30 - 0.05 * abs(o));
+    }
+    return sum / 1.2;
+  }`
+
 export class Showroom {
-  private renderer: THREE.WebGLRenderer
-  private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(28, 2, 0.1, 40)
+  protected renderer: THREE.WebGLRenderer
+  protected scene = new THREE.Scene()
+  protected camera = new THREE.PerspectiveCamera(28, 2, 0.1, 40)
   private mirrorCam = new THREE.PerspectiveCamera()
-  private mirror = new THREE.WebGLRenderTarget(4, 4, {
+  protected mirror = new THREE.WebGLRenderTarget(4, 4, {
     type: THREE.HalfFloatType,
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
   })
-  private floor?: THREE.Mesh
+  protected floor?: THREE.Object3D
   private car = new THREE.Group()
-  private floorUniforms = {
+  protected floorUniforms = {
     tMirror: { value: this.mirror.texture },
     tShadow: { value: null as THREE.Texture | null },
     screen: { value: new THREE.Vector2(1, 1) },
     carYaw: { value: 0 },
     presence: { value: 0 },
   }
-  private now = { ...VIEW, dist: VIEW.dist + 1.6, inset: 0, lift: 0 }
-  private goal = { ...VIEW, inset: 0, lift: 0 }
-  private home = VIEW
+  protected now = { ...VIEW, dist: VIEW.dist + 1.6, inset: 0, lift: 0 }
+  protected goal = { ...VIEW, inset: 0, lift: 0 }
+  protected home = VIEW
+  protected target = new THREE.Vector3()
+  protected steepest = LIMIT.pitch[1]
   private spin = 0
   private idle = true
   private size = { w: 1, h: 1 }
-  private quality: Quality = 'high'
+  protected quality: Quality = 'high'
   private raf = 0
   private last = 0
-  private loadId = 0
+  protected loadId = 0
   autoRotate = false
 
   constructor(canvas: HTMLCanvasElement) {
@@ -105,13 +143,9 @@ export class Showroom {
     const [room, hdr, ...maps] = await Promise.all([
       gltf.loadAsync(base + 'room.glb'),
       new HDRLoader().loadAsync(base + 'env.hdr'),
-      ...['wall', 'floor', 'struct', 'shell'].map(bakedMap),
+      ...['wall', 'floor', 'struct', 'shell'].map((n) => bakedMap(`${base}${n}.webp`)),
     ])
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    hdr.mapping = THREE.EquirectangularReflectionMapping
-    this.scene.environment = pmrem.fromEquirectangular(hdr).texture
-    hdr.dispose()
-    pmrem.dispose()
+    this.reflect(hdr)
 
     const [wall, floor, struct, shell] = maps
     const byName: Record<string, THREE.Material> = {
@@ -129,6 +163,14 @@ export class Showroom {
     this.setQuality(this.quality)
   }
 
+  protected reflect(hdr: THREE.DataTexture) {
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    hdr.mapping = THREE.EquirectangularReflectionMapping
+    this.scene.environment = pmrem.fromEquirectangular(hdr).texture
+    hdr.dispose()
+    pmrem.dispose()
+  }
+
   private floorMaterial(map: THREE.Texture) {
     const m = new THREE.MeshBasicMaterial({ map })
     m.onBeforeCompile = (s) => {
@@ -141,9 +183,9 @@ export class Showroom {
           '#include <common>',
           `#include <common>
           varying vec3 vWorld;
-          uniform sampler2D tMirror, tShadow;
-          uniform vec2 screen;
-          uniform float carYaw, presence;`,
+          uniform sampler2D tShadow;
+          uniform float carYaw, presence;
+          ${MIRROR}`,
         )
         .replace(
           '#include <map_fragment>',
@@ -154,16 +196,9 @@ export class Showroom {
           vec2 suv = p / ${SHADOW_SIZE.toFixed(1)} + 0.5;
           float inside = step(0.0, min(min(suv.x, suv.y), min(1.0 - suv.x, 1.0 - suv.y)));
           float shade = mix(1.0, texture2D(tShadow, suv).r, inside * presence);
-          // polished concrete: mirrored view, blurred through mip levels, broken up by the surface itself
-          vec2 muv = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y) / screen;
+          // polished concrete: the reflection is broken up by the surface itself
           float grain = clamp(diffuseColor.g * 5.0, 0.0, 1.0);
-          vec2 px = 1.0 / screen;
-          vec3 refl = vec3(0.0);
-          for (int i = -2; i <= 2; i++) {
-            float o = float(i);
-            refl += textureLod(tMirror, muv + px * vec2(o * 1.2, o * 5.0), 1.6).rgb * (0.30 - 0.05 * abs(o) * 1.0);
-          }
-          refl /= 1.2;
+          vec3 refl = mirrored(5.0, 1.6);
           vec3 v = normalize(cameraPosition - vWorld);
           float fres = 0.10 + 0.55 * pow(1.0 - v.y, 4.0);
           diffuseColor.rgb = diffuseColor.rgb * pow(shade, 1.5) * 0.55 + min(refl, vec3(3.0)) * fres * mix(1.0, 0.72, grain);`,
@@ -173,32 +208,17 @@ export class Showroom {
   }
 
   /** Loads one vehicle and frees the previous one, so only the selected model is ever in memory. */
-  async show(v: VehicleAssets) {
+  async show(v: VehicleAssets, _index: number) {
     const id = ++this.loadId
-    const [model, shadow] = await Promise.all([gltf.loadAsync(v.model), textures.loadAsync(v.shadow)])
+    const { model, shadow } = await loadVehicle(v, PROFILE[this.quality].aniso)
     if (id !== this.loadId) {
       shadow.dispose()
-      return dispose(model.scene)
+      return dispose(model)
     }
     this.clearCar()
-    shadow.flipY = false
-    shadow.generateMipmaps = false
-    shadow.minFilter = THREE.LinearFilter
     this.floorUniforms.tShadow.value = shadow
     this.floorUniforms.presence.value = 1
-    model.scene.traverse((o) => {
-      const mesh = o as THREE.Mesh
-      if (!mesh.isMesh) return
-      const m = mesh.material as THREE.MeshPhysicalMaterial
-      if (m.map) m.map.anisotropy = PROFILE[this.quality].aniso
-      if (m.transparent) {
-        useGlassBlend(m)
-        m.side = THREE.FrontSide
-        m.depthWrite = false
-        mesh.renderOrder = 2
-      } else if (mesh.geometry.hasAttribute('color')) useVertexAO(m)
-    })
-    this.car.add(model.scene)
+    this.car.add(model)
     const { yaw = VIEW.yaw, dist = VIEW.dist, aim = VIEW.aim } = v
     this.home = { ...VIEW, yaw, dist, aim }
     Object.assign(this.now, { yaw: yaw - 0.7, dist: dist * 1.13, aim })
@@ -215,7 +235,7 @@ export class Showroom {
 
   rotate(dx: number, dy: number) {
     this.goal.yaw += dx * 0.0075
-    this.goal.pitch = THREE.MathUtils.clamp(this.goal.pitch + dy * 0.0028, LIMIT.pitch[0], LIMIT.pitch[1])
+    this.goal.pitch = THREE.MathUtils.clamp(this.goal.pitch + dy * 0.0028, LIMIT.pitch[0], this.steepest)
     this.spin = dx * 0.0075
     this.wake()
   }
@@ -271,6 +291,14 @@ export class Showroom {
   private frame = (t: number) => {
     const dt = Math.min((t - this.last) / 1000, 0.05)
     this.last = t
+    const moving = this.advance(dt)
+    this.draw()
+    if (moving) this.raf = requestAnimationFrame(this.frame)
+    else this.idle = true
+  }
+
+  /** Moves everything on by one frame; true while there is more to come. */
+  protected advance(dt: number) {
     if (this.autoRotate) this.goal.yaw += dt * 0.22
     const k = 1 - Math.exp(-dt * 6)
     let moving = this.autoRotate
@@ -279,18 +307,26 @@ export class Showroom {
       if (Math.abs(d) > 0.0004) moving = true
       this.now[key] += d * k
     }
-    this.draw()
-    if (moving) this.raf = requestAnimationFrame(this.frame)
-    else this.idle = true
+    return moving
   }
 
-  private draw() {
-    const { yaw, pitch, dist, aim, inset, lift } = this.now
-    const { renderer, camera, mirrorCam, floor } = this
+  /** Puts the vehicle and the camera in place. */
+  protected pose() {
+    const { yaw, pitch, dist, aim } = this.now
     this.car.rotation.y = yaw
     this.floorUniforms.carYaw.value = yaw
-    camera.position.set(0, aim + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
-    camera.lookAt(0, aim, 0)
+    this.target.set(0, aim, 0)
+    this.camera.position.set(0, aim + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
+  }
+
+  /** Called with true before the reflection is drawn and with false after it. */
+  protected reflecting(_on: boolean) {}
+
+  private draw() {
+    const { inset, lift } = this.now
+    const { renderer, camera, mirrorCam, floor, target } = this
+    this.pose()
+    camera.lookAt(target)
     camera.updateProjectionMatrix()
     camera.projectionMatrix.elements[8] += inset * 2
     camera.projectionMatrix.elements[9] -= lift * 2
@@ -298,17 +334,19 @@ export class Showroom {
 
     if (floor) {
       // The floor is y = 0, so its mirror image is just the view from below, flipped vertically in the shader.
-      mirrorCam.position.set(0, -camera.position.y, camera.position.z)
-      mirrorCam.lookAt(0, -aim, 0)
+      mirrorCam.position.copy(camera.position).setY(-camera.position.y)
+      mirrorCam.lookAt(target.x, -target.y, target.z)
       mirrorCam.near = camera.near
       mirrorCam.far = camera.far
       mirrorCam.projectionMatrix.copy(camera.projectionMatrix)
       mirrorCam.projectionMatrix.elements[9] *= -1
       mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
       floor.visible = false
+      this.reflecting(true)
       renderer.setRenderTarget(this.mirror)
       renderer.render(this.scene, mirrorCam)
       renderer.setRenderTarget(null)
+      this.reflecting(false)
       floor.visible = true
     }
     renderer.render(this.scene, camera)
@@ -327,10 +365,11 @@ export class Showroom {
     this.scene.environment?.dispose()
     this.mirror.dispose()
     this.renderer.dispose()
+    if (import.meta.env.PROD) this.renderer.forceContextLoss() // phones allow few contexts and free the memory late
   }
 }
 
-function dispose(root: THREE.Object3D) {
+export function dispose(root: THREE.Object3D) {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return

@@ -48,7 +48,7 @@ def build(root, mat):
     recolour(mat, "saddle", "seat", (0.012, 0.012, 0.013))
     recolour(mat, "white", "rubber", (0.62, 0.61, 0.58))
     raw = dressed(root, "harley-fat-boy-thin", mat, LOOK, {"wheel": None}, turn=2)
-    stand(raw, WB)
+    stand(raw, WB, "cruiser")
     out, add = adder(mat)
     for kind, s, n in raw:
         if kind == "rubber":

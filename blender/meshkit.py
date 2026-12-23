@@ -8,7 +8,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 class Soup:
     """Triangles with one normal per vertex, and texture coordinates U when the source has them.
-    Mirroring, picking faces and joining keep U; clip and reshaded drop it."""
+    Mirroring, picking faces, joining and clipping keep U; reshaded drops it."""
 
     def __init__(self, P, N, F, U=None):
         self.P, self.N, self.F = np.asarray(P, float).reshape(-1, 3), np.asarray(N, float).reshape(-1, 3), np.asarray(F, int).reshape(-1, 3)
@@ -96,11 +96,13 @@ class Soup:
         q = self.P[np.unique(self.F)]
         return q.min(0), q.max(0)
 
-    def clip(self, f, maxlen=0.03):
-        """Keeps the part where f(P) > 0, cutting triangles along f = 0."""
+    def clip(self, f, maxlen=0.03, by_uv=False):
+        """Keeps the part where f(P) > 0, or f(U) > 0 with by_uv, cutting triangles along f = 0."""
         P, N, F = self.P, self.N, self.F
+        keep_u, U = self.U is not None, self.U if self.U is not None else np.zeros((len(P), 2))
+        at = (lambda: f(U)) if by_uv else (lambda: f(P))
         for _ in range(6):  # refine long triangles near the cut so curved cuts stay smooth
-            v = f(P)[F]
+            v = at()[F]
             e = np.stack([np.linalg.norm(P[F[:, i]] - P[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1).max(1)
             hit = (np.abs(v).min(1) < e) & (e > maxlen)
             if not hit.any():
@@ -110,13 +112,14 @@ class Soup:
             mids = [(a, b), (b, c), (c, a)]
             P = np.concatenate([P] + [(P[i] + P[j]) / 2 for i, j in mids])
             N = np.concatenate([N] + [(N[i] + N[j]) / 2 for i, j in mids])
+            U = np.concatenate([U] + [(U[i] + U[j]) / 2 for i, j in mids])
             m = np.arange(len(T))
             ab, bc, ca = base + m, base + len(T) + m, base + 2 * len(T) + m
             F = np.concatenate([F[~hit]] + [np.stack(q, 1) for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))])
-        v = f(P)
+        v = at()
         s = v[F] > 0
         out = [F[s.all(1)]]
-        newP, newN, n = [P], [N], len(P)
+        newP, newN, newU, n = [P], [N], [U], len(P)
         for cnt in (1, 2):
             sel = s.sum(1) == cnt
             T, S = F[sel], s[sel]
@@ -130,11 +133,12 @@ class Soup:
                 w = (v[a] / (v[a] - v[q]))[:, None]
                 newP.append(P[a] + (P[q] - P[a]) * w)
                 newN.append(N[a] + (N[q] - N[a]) * w)
+                newU.append(U[a] + (U[q] - U[a]) * w)
                 ids.append(n + r)
                 n += len(T)
             p, q = ids
             out += [np.stack((a, p, q), 1)] if cnt == 1 else [np.stack((p, b, c), 1), np.stack((p, c, q), 1)]
-        return Soup(np.concatenate(newP), np.concatenate(newN), np.concatenate(out)).compact()
+        return Soup(np.concatenate(newP), np.concatenate(newN), np.concatenate(out), np.concatenate(newU) if keep_u else None).compact()
 
     def mirrored(self):
         s = np.array([-1, 1, 1])
@@ -322,6 +326,13 @@ def rim(loop, fn, out, d0, d1, closed=True):
         j = (i + 1) % n
         F += [(i, j, n + j), (i, n + j, n + i)]
     return Soup(np.concatenate([P + N * d0, P + N * d1]), np.concatenate([side, side]), F)
+
+
+def wall_of(loop, fn, out, depth, outward=False):
+    """The cut edge of a loop, facing into it (a hole) or away from it (a raised piece)."""
+    s = rim(loop, fn, out, 0, depth)
+    away = np.einsum("ij,ij->", s.N, s.P - s.P.mean(0)) > 0
+    return faced(s if away == outward else Soup(s.P, -s.N, s.F))
 
 
 def sweep(path, profile, up=(0, 0, 1), closed_profile=True, caps=True):
