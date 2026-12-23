@@ -1,6 +1,6 @@
 {
   "order": 1,
-  "year": 2001,
+  "year": 2003,
   "make": "Toyota",
   "model": "Sequoia",
   "category": "Full-size SUV",
@@ -21,6 +21,6 @@
     "url": "https://sketchfab.com/3d-models/toyota-tundra-fd042a7c50cc4efb8a83f44a09f08ca6",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Converted from a first-generation Tundra: new rear body, glass, tailgate, bumper, roof rack, tyres, badges and materials."
+    "changes": "Converted from a first-generation Tundra: new rear body, glass, tailgate, bumper, lamps, roof rack, wheels, tyres, badges and materials."
   }
 }

@@ -2,7 +2,7 @@
 
 Everything here cost $0.
 
-## 2001 Toyota Sequoia
+## 2003 Toyota Sequoia
 
 | | |
 | --- | --- |
@@ -13,15 +13,18 @@ Everything here cost $0.
 | Local original | `assets/original/toyota-tundra-sketchfab/` (not committed) |
 | Attribution shown | In the app under Settings, Model credits |
 
-**This is a converted model, not a scan or factory data.** The first-generation Tundra Double Cab shared the Sequoia's front end and doors, so those come from the original. Changes, all in `blender/vehicles/toyota_sequoia_2001.py`:
+**This is a converted model, not a scan or factory data.** The first-generation Tundra Double Cab shared the Sequoia's front end and doors, so those come from the original. Changes, all in `blender/vehicles/toyota_sequoia_2003.py`:
 
 - removed the bed, cab back wall, bull bar and aerial
 - shortened the wheelbase from 140.5 to 118.1 in and matched the overall length (203.9 in)
 - modelled the rear: roof, quarter panels and windows, tailgate, bumper, lights, wiper, roof rack, third-row seats
-- new tyres, badges, wheel housings and materials; rebuilt shading; none of the original's textures are used
-- baked ambient occlusion and floor shadow; reduced to about 273,000 triangles
+- modelled the lamps (wraparound tail lamps with amber and clear sections, amber front signals), 17 in split five-spoke wheels, and TOYOTA, SEQUOIA, V8 and 4WD badges, from Wikimedia Commons photos of 2001 to 2004 trucks (used for reference only)
+- new tyres, wheel housings and materials; rebuilt shading; none of the original's textures are used
+- baked ambient occlusion and floor shadow; reduced to about 266,000 triangles
 
-Known differences from a real 2001 Sequoia: the wheels are the Tundra model's five-spoke design, the tail lights are the Tundra's shape, and details such as the tailgate trim are approximations. The silver is chosen by eye, not matched to a Toyota paint code.
+First made as a 2001, changed to a 2003 on 23 December 2026. No outside body change was found between those years; the restyle came for 2005. The visible difference is the 17 in wheels, which became standard on the Limited for 2003, so the model wears those. The owner's trim is not known.
+
+Known differences from a real 2003 Sequoia: the front bumper is the Tundra's shape, the number plate has no recess, the Limited's small roof spoiler is missing, and the lamps, wheels and lettering are approximations made by eye. The silver is chosen by eye, not matched to a Toyota paint code.
 
 A possible concern: a similar mesh was uploaded to Sketchfab by another account in 2021, so the uploader may not be the first author. The licence above is the one stated on the page used.
 

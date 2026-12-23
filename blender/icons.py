@@ -1,6 +1,6 @@
 """Home-screen icons, rendered from the vehicle saved by `vehicle.py -- ... preview`.
 
-  blender -b --factory-startup blender/out/toyota-sequoia-2001.blend --python-exit-code 1 --python blender/icons.py
+  blender -b --factory-startup blender/out/toyota-sequoia-2003.blend --python-exit-code 1 --python blender/icons.py
 """
 import bpy, math, os
 import numpy as np

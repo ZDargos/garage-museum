@@ -1,5 +1,5 @@
 # Builds one vehicle for the app: Blender export, then compression.
-#   blender\build-vehicle.ps1 toyota_sequoia_2001 toyota-sequoia-2001 -Simplify
+#   blender\build-vehicle.ps1 toyota_sequoia_2003 toyota-sequoia-2003 -Simplify
 # -Simplify is for models over about 150,000 triangles (Sequoia, Ninja). On lighter ones it smears shading across flat panels.
 param([Parameter(Mandatory)][string]$Script, [Parameter(Mandatory)][string]$Folder, [switch]$Simplify,
       [string]$Blender = "$env:USERPROFILE\Tools\Blender\Blender Foundation\Blender 5.3\blender.exe")

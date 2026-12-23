@@ -4,7 +4,7 @@ The full list, in order, with how long each was owned. Update the status as vehi
 
 | # | Vehicle | Owned | Status |
 | --- | --- | --- | --- |
-| 1 | 2003 Toyota Sequoia | 2 weeks | In the app, labelled 2001 |
+| 1 | 2003 Toyota Sequoia | 2 weeks | In the app |
 | 2 | 2000 Toyota Celica GTS | Under 6 months | In the app |
 | 3 | 1995 Mitsubishi 3000GT SL | Over 6 months | In the app |
 | 4 | 1991 Mitsubishi 3000GT VR-4 (red) | 8 months | In the app |

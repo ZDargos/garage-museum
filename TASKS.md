@@ -5,19 +5,19 @@
 - [ ] Owner's review of vehicles 17 to 41
 - [ ] Real colours for everything except the two 1991 3000GTs (current ones are guesses)
 - [ ] Which engine or trim: MR2 (base or Turbo), Cobalt SS (2.4 or supercharged), beige 3000GT, Ram, IS 250 (rear or all-wheel drive), Dakota, E320, Sierra 1500
-- [ ] Sequoia: the list says 2003, the app says 2001
+- [ ] Sequoia: trim (SR5 or Limited; the model has the Limited's wheels) and two- or four-wheel drive
 - [ ] Fill in ownership and notes in `vehicle.json`
 - [ ] A true Ninja H2 model; the current one is a repainted Ducati
 
 ## Later
 
 - [ ] Collection filter (cars, motorcycles) once there are enough vehicles for it to help
-- [ ] Closer match for the Sequoia's wheels and tail lights
+- [ ] Closer match for the Sequoia's front bumper
 
 ## Done
 
 - [x] Showroom: model, baked lighting, floor reflections
-- [x] 2001 Toyota Sequoia, confirmed running well on the iPhone
+- [x] Toyota Sequoia, confirmed running well on the iPhone; since changed from a 2001 to a 2003, with new wheels, lamps and badges
 - [x] Vehicles 2 to 6: Celica GTS, 3000GT SL, 3000GT VR-4, Eclipse GT, Ninja 500
 - [x] Vehicles 7 to 16: MR2, ZX-7R, Cobalt SS, beige 3000GT, IS 250, ZX-9R, GTO, Ram 1500, Intruder 1400, Mustang Cobra
 - [x] Vehicles 17 to 41: the rest of the list

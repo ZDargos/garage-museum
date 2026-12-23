@@ -1,7 +1,7 @@
 """Turns a vehicle build script into the files the app loads.
 
   blender -b --factory-startup --python-exit-code 1 --python blender/vehicle.py -- <script> <app folder> [preview|export]
-  e.g.  ... -- toyota_sequoia_2001 toyota-sequoia-2001 export
+  e.g.  ... -- toyota_sequoia_2003 toyota-sequoia-2003 export
 
 <script> is blender/vehicles/<script>.py with build(root, materials) -> objects: metres, Z up, ground at
 z = 0, centred, front towards -Y. `preview` renders stills only. `export` bakes ambient occlusion and the

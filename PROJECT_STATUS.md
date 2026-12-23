@@ -17,7 +17,7 @@ Updated 23 December 2026.
 
 ## Not checked
 
-- **Vehicles 7 to 41 on the iPhone.** The owner confirmed the app runs well there with the Sequoia (273,000 triangles). Three are heavier: the Camaro (381,000), the Ram (336,000) and the Heritage Softail (325,000); the Elantra N is slightly heavier (295,000).
+- **Vehicles 7 to 41, and the Sequoia since it became a 2003, on the iPhone.** The owner confirmed the app runs well there with the first Sequoia (273,000 triangles; the 2003 has 266,000). Three are heavier: the Camaro (381,000), the Ram (336,000) and the Heritage Softail (325,000); the Elantra N is slightly heavier (295,000).
 
 ## Size
 

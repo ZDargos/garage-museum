@@ -1,8 +1,9 @@
-"""2001 Toyota Sequoia, converted from a first-generation Tundra Double Cab.
+"""2003 Toyota Sequoia, converted from a first-generation Tundra Double Cab.
 
 The Tundra Double Cab shared the Sequoia's front end and doors. This script removes the pickup bed,
 cab back wall, bull bar and aerial, shortens the wheelbase to the Sequoia's 118.1 in, and models the
-closed rear body, glass, tailgate, bumper, roof rack, tyres and badges from scratch.
+closed rear body, glass, tailgate, bumper, lamps, roof rack, wheels, tyres and badges from scratch.
+The 17 in split-spoke wheels are the ones the Limited got for 2003.
 
 Frame while building: metres, front axle at y = 0, +y towards the rear, ground at z = 0.
 """
@@ -12,12 +13,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshkit import (Soup, join, to_object, smooth, curve, rounded, resample, offset, dist, with_normals,
-                     panel, push, rim, sweep, lathe)
+                     panel, push, rim, sweep, lathe, faced)
 
 SRC = "assets/original/toyota-tundra-sketchfab/unzipped/source/toyota_tundra.glb"
 WB_TUNDRA, WB = 3.5687, 3.000          # 140.5 in and 118.1 in
 SHIFT = WB_TUNDRA - WB
-AXLE_Z, TYRE_R = 0.403, 0.403
+AXLE_Z, TYRE_R = 0.403, 0.388          # the body keeps the pickup's axle height until the end; 265/65 R17
 CENTRE = 0.016                         # the source body sits this far off centre
 WIDTH = 0.965                          # to the Sequoia's 78 in
 BELT, ROOF0 = 1.24, 2.0                # new body starts above BELT and behind ROOF0
@@ -270,17 +271,20 @@ def build(root, mat):
     def on_gate(x, z, o=0.0):
         hit = gate_bvh.ray_cast(Vector((x, 9, z)), Vector((0, -1, 0)))[0]
         return (x, hit.y + o if hit else 4.18 + o, z)
-    gx = np.linspace(-0.36, 0.36, 24)
-    add("gate_garnish", "chrome", sweep([on_gate(x, 1.035, 0.012) for x in gx], rounded([(-0.014, -0.024), (0.014, -0.018), (0.014, 0.018), (-0.014, 0.024)], 0.008, 0.008)))
     py = on_gate(0, 0.90)[1]
     frame = rounded([(-0.185, 0.815), (0.185, 0.815), (0.185, 0.995), (-0.185, 0.995)], 0.02)
     flat = lambda d: (lambda x, z: np.stack([x, np.full(len(x), py + d), z], 1))
     fr, pl = panel(frame, [offset(frame, -0.014)], flat(0.008), OUT_REAR, spacing=0.1)
     add("plate_frame", "trim", fr, rim(frame, flat(0.008), OUT_REAR, 0, -0.03))
     add("plate", "plate", pl)
+    def on_plate(x0, z0, w, h):                        # lettering stays flat where the tailgate has creases
+        low, high = (max(on_gate(x0 - w * a, z)[1] for a in (0, 0.25, 0.5, 0.75, 1)) for z in (z0, z0 + h))
+        return lambda x, z: (x + x0, low + (high - low) * z / h + 0.002, z + z0)
     add("badge_rear", "chrome", emblem(0.048, (0, 0, 0), lambda x, z: on_gate(x, z + 1.135, 0.006)),
-        *lettering("SEQUOIA", 0.040, lambda x, z: on_gate(x + 0.40, z + 0.745, 0.003)))
-    add("badge_front", "chrome", emblem(0.058, (0, 0, 0), lambda x, z: (x, -0.822 + 0.12 * x * x, z + 0.918)))
+        *lettering("TOYOTA", 0.030, on_plate(0.70, 0.842, 0.12, 0.02)), *lettering("SEQUOIA", 0.056, on_plate(0.70, 0.785, 0.26, 0.04)),
+        *lettering("V8 4WD", 0.056, on_plate(-0.44, 0.785, 0.24, 0.04)))
+    add("badge_front", "chrome", emblem(0.058, (0, 0, 0), lambda x, z: (x, -0.822 + 0.12 * x * x, z + 0.918)),
+        *[Soup(q.P * (-1, -1, 1), q.N * (-1, -1, 1), q.F) for q in lettering("V8", 0.048, lambda x, z: (x - 0.30, 0.803, z + 0.900))])
 
     # ---- roof rack ----
     def roof_pt(x, y, o):
@@ -305,8 +309,7 @@ def build(root, mat):
     # ---- the rest of the pickup, sorted by material ----
     mould = [trim_cab(p) for p in raw[35].parts() if p.box()[1][2] < 0.85]
     mirrors = [p for p in raw[35].parts() if p.box()[1][2] > 1.2]
-    add("mouldings", "paint", *[m for m in mould if m.box()[0][1] > 0])
-    add("grille_lower", "trim", *[m for m in mould if m.box()[0][1] < 0])
+    add("mouldings", "paint", *mould)
     add("mirrors", "paint", *mirrors)
     cab_seal = raw[34]
     add("window_trim", "trim", cab_seal, raw[13])
@@ -340,19 +343,40 @@ def build(root, mat):
     boards = [shifted(p, step_y) for p in raw[37].parts() if p.box()[1][2] < 0.40]
     add("running_boards", "trim", *boards)
     grille = [p for p in raw[37].parts() if p.box()[1][1] < -0.7 and p.box()[1][2] > 1.0]
-    add("grille_chrome", "chrome", *grille, raw[18], raw[19])
+    add("grille_surround", "paint", *grille)
+    add("grille_chrome", "chrome", raw[18], raw[19])
     add("grille_mesh", "dark", raw[11])
     add("lamp_reflectors", "reflector", *[p for p in raw[39].parts() if p.box()[1][2] > 1.0], raw[44],
         *[p for p in raw[37].parts() if p.box()[1][2] < 0.62 and p.box()[1][1] < 0], raw[0], raw[7], raw[8], raw[9])
-    # the outer end of each headlight is the amber turn signal
     add("lens_front", "lens_clear", raw[23], raw[25], raw[21], raw[22])
     add("lens_corner", "lens_clear", raw[24], raw[26])
-    add("lamp_amber", "lens_amber", push(raw[33], 0))
-    add("taillight_housing", "reflector", *[shifted(p, rear_y) for p in raw[37].parts() if p.box()[0][1] > 4])
-    tl = join(*[shifted(raw[k], rear_y) for k in (16, 17)])
-    white = lambda c: (c[:, 2] > 0.955) & (c[:, 2] < 1.045)
-    add("taillights", "lens_red", tl.clip(lambda P: np.maximum(P[:, 2] - 1.045, 0.955 - P[:, 2])))
-    add("reverse_lights", "lens_clear", tl.clip(lambda P: np.minimum(1.045 - P[:, 2], P[:, 2] - 0.955)))
+    # two amber turn signals behind each corner lens
+    along, out_f = np.array([0.39, 0.92]), np.array([0.92, -0.39])
+    corner_at = lambda u: (np.array([0.78, -0.69]) + out_f * 0.15 + np.outer(u, along), np.tile(-out_f, (len(u), 1)))
+    corner = skin(raw[26], corner_at, (0.05, 0.28), (0.88, 1.07), -0.007)
+    add("lamp_amber", "lens_amber", both(join(*[panel(oval(0.175, z, w, 0.036), [], corner, (1, -0.4, 0), 0.02)[0] for z, w in ((1.020, 0.078), (0.930, 0.068))])))
+    # The Sequoia's tail lamps wrap from the tailgate round the corner. `round_corner` runs from the
+    # tailgate (u = 0 at x = 0.50) past the shut line (u = 0.255) onto the side of the body.
+    def round_corner(u):
+        t = np.clip((u - 0.35) / 0.20, 0, np.pi / 2)
+        n = np.stack([np.sin(t), np.cos(t)], 1)
+        c = np.stack([np.minimum(0.50 + u, 0.85), 4.10 - np.maximum(u - 0.35 - 0.1 * np.pi, 0)], 1)
+        return c + 0.20 * n, -n
+    old = join(*[shifted(raw[k], rear_y) for k in (16, 17)])
+    rear_skin = join(bed, gate, old)
+    # three rounded ribs, as on the real lamp
+    lamp = skin(rear_skin, round_corner, (0.02, 0.80), (0.88, 1.18), lambda u, z: 0.010 + 0.007 * np.abs(np.sin(np.pi * (z - 0.905) / 0.0817)) ** 0.7)
+    backing = skin(rear_skin, round_corner, (0.02, 0.80), (0.88, 1.18), 0.0095)
+    OUT_CORNER = (0.6, 0.8, 0)
+    add("lamp_filler", "paint", old)                   # the pickup's lamp shape closes its own opening
+    edge_l = rounded([(0.055, 0.905), (0.600, 0.905), (0.745, 1.150), (0.030, 1.150)], [0.035, 0.06, 0.03, 0.03])
+    slot = np.array([(u, z) for u, zs in ((0.252, np.linspace(0.908, 1.147, 20)), (0.258, np.linspace(1.147, 0.908, 20))) for z in zs])
+    red, gap, clear, amber = panel(edge_l, [slot, oval(0.345, 1.028, 0.062, 0.024), oval(0.350, 0.950, 0.068, 0.031)], lamp, OUT_CORNER, 0.012)
+    add("taillights", "lens_red", both(red), both(wall_of(edge_l, lamp, OUT_CORNER, -0.02, outward=True)))
+    add("taillight_reflector", "reflector", both(panel(offset(edge_l, -0.003), [], backing, OUT_CORNER)[0]))
+    add("taillight_gap", "dark", both(gap))
+    add("reverse_lights", "lens_clear", both(clear))
+    add("rear_signals", "lens_amber", both(amber))
     add("handles", "paint", raw[38], raw[49])
 
     add("seats", "seat", raw[10], raw[47], shifted(raw[47].faces(lambda c: c[:, 2] > 0.6), lambda y: y + 0.80))
@@ -360,29 +384,84 @@ def build(root, mat):
     add("dashboard", "dash", raw[3], raw[1], raw[6])
 
     # ---- wheels ----
-    tyre, disc = make_tyre(), lathe([(-0.012, 0.09), (-0.012, 0.155), (0.012, 0.155), (0.012, 0.09)], 48)
-    cap = lathe([(0.0, 0.041), (0.012, 0.039), (0.018, 0.030), (0.019, 0.0005)], 32)
-    rim_src = raw[52]
-    c0 = sum(rim_src.box()) / 2
-    face = rim_src.box()[1][0]
+    tyre, disc = make_tyre(), lathe([(-0.012, 0.09), (-0.012, 0.165), (0.012, 0.165), (0.012, 0.09)], 48)
+    wheel, nuts, pockets = make_wheel()
     for i, (sx, y) in enumerate(((1, 0.0), (-1, 0.0), (1, WB), (-1, WB))):
         name = f"wheel_{'FR'[i // 2]}{'LR'[i % 2]}"
         place = lambda s, x: Soup(s.P + (x, y, AXLE_Z), s.N, s.F)
-        w = Soup(rim_src.P - c0, rim_src.N, rim_src.F)
-        hub = w.P[np.hypot(w.P[:, 1], w.P[:, 2]) < 0.03][:, 0].max()
-        items = [("rim", "alloy", w), ("cap", "alloy", Soup(cap.P + (hub - 0.004, 0, 0), cap.N, cap.F)), ("tyre", "rubber", tyre), ("disc", "steel", Soup(disc.P - (0.03, 0, 0), disc.N, disc.F))]
+        items = [("rim", "alloy", wheel), ("nuts", "steel", nuts), ("pockets", "dark", pockets), ("tyre", "rubber", tyre), ("disc", "steel", Soup(disc.P - (0.03, 0, 0), disc.N, disc.F))]
         for part, m, s in items:
             q = s if sx > 0 else s.mirrored()
             out.append(to_object(f"{name}_{part}", place(q, sx * 0.838), mat[m]))
 
     # centre the vehicle on the turntable and match the Sequoia's width
-    M = Matrix.Diagonal((WIDTH, 1, 1, 1)) @ Matrix.Translation((0, -(4.277 - 0.906) / 2, 0))
+    M = Matrix.Diagonal((WIDTH, 1, 1, 1)) @ Matrix.Translation((0, -(4.277 - 0.906) / 2, TYRE_R - AXLE_Z))
     for ob in out:
         ob.data.transform(M)
     return out
 
 
 # --- helpers specific to this build ---------------------------------------------------------
+
+def oval(u, z, a, b):
+    t = np.linspace(0, 2 * np.pi, 33)[:-1]
+    return np.stack([u + a * np.cos(t), z + b * np.sin(t)], 1)
+
+
+def skin(soup, guide, us, zs, lift):
+    """A smooth surface (u, z) over `soup`, `lift` above it. guide(u) gives points outside it and the way in."""
+    tree = BVHTree.FromPolygons(soup.P.tolist(), soup.F.tolist())
+    U, Z = [g.ravel() for g in np.meshgrid(np.linspace(*us, 60), np.linspace(*zs, 24))]
+    at, way = guide(U)
+    d = [tree.ray_cast(Vector((*p, z)), Vector((*w, 0)))[3] for p, w, z in zip(at, way, Z)]
+    d = np.array([np.nan if v is None else v for v in d])
+    basis = lambda u, z: np.polynomial.chebyshev.chebvander2d((2 * u - sum(us)) / (us[1] - us[0]), (2 * z - sum(zs)) / (zs[1] - zs[0]), [8, 3])
+    A, ok = basis(U, Z), ~np.isnan(d)
+    for _ in range(4):                                 # gaps between panels are dropped as outliers
+        k = np.linalg.lstsq(A[ok], d[ok], rcond=None)[0]
+        ok = ~np.isnan(d) & (np.abs(np.nan_to_num(d) - A @ k) < 0.008)
+    print("NOTE skin", len(d), "rays,", ok.sum(), "used, worst", np.abs(d[ok] - A[ok] @ k).max().round(4))
+
+    def fn(u, z):
+        at, way = guide(u)
+        return np.column_stack([at + way * (basis(u, z) @ k - (lift(u, z) if callable(lift) else lift))[:, None], z])
+    return fn
+
+
+def wall_of(loop, fn, out, depth, outward=False):
+    """The cut edge of a loop, facing into it (a hole) or away from it (a raised piece)."""
+    s = rim(loop, fn, out, 0, depth)
+    away = np.einsum("ij,ij->", s.N, s.P - s.P.mean(0)) > 0
+    return faced(s if away == outward else Soup(s.P, -s.N, s.F))
+
+
+def make_wheel():
+    """17 in alloy with five split spokes and six nuts, facing +X: (metal, nuts, nut pockets)."""
+    at = lambda r, a: (r * np.cos(np.radians(a)), r * np.sin(np.radians(a)))
+    holes = []
+    for k in range(5):
+        c = 90 + 72 * k
+        turn = lambda r, t: at(np.hypot(r, t), c + np.degrees(np.arctan2(t, r)))
+        holes.append(rounded([turn(0.102, -0.006), turn(0.198, -0.014), turn(0.198, 0.014), turn(0.102, 0.006)], [0.005, 0.006, 0.006, 0.005], 0.006))
+        m = c + 36
+        holes.append(rounded([at(0.090, m - 10), *[at(0.200, m + a) for a in (-24, -12, 0, 12, 24)], at(0.090, m + 10)], [0.010, 0.014, 0.05, 0.05, 0.05, 0.014, 0.010], 0.008))
+    depth = curve([0, 0.05, 0.075, 0.105, 0.150, 0.209], [0.074, 0.074, 0.072, 0.068, 0.072, 0.086])
+
+    def face(y, z):
+        q = np.stack([y, z], 1)
+        d = np.min([dist(h, q, True) for h in holes], 0)
+        return np.stack([depth(np.hypot(y, z)) - 0.006 * np.clip(1 - d / 0.010, 0, 1) ** 2, y, z], 1)
+    a = np.linspace(0, 2 * np.pi, 97)[:-1]
+    ring = 0.209 * np.stack([np.cos(a), np.sin(a)], 1)
+    near = np.concatenate([offset(h, o) for h in holes for o in (0.0045, 0.0095)])
+    metal = [panel(ring, holes, face, (1, 0, 0), 0.016, near)[0]] + [wall_of(h, face, (1, 0, 0), -0.028) for h in holes]
+    metal.append(lathe([(0.102, 0.2290), (0.109, 0.2265), (0.110, 0.2220), (0.107, 0.2160), (0.086, 0.2088), (0.02, 0.200), (-0.10, 0.196)], 72))
+    metal.append(lathe([(0.0745, 0.036), (0.081, 0.034), (0.083, 0.026), (0.0835, 0.0005)], 32))
+    turned = lambda s, k: Soup(s.P + (0, *at(0.0698, 60 * k + 30)), s.N, s.F)
+    nut = lathe([(0.070, 0.0105), (0.083, 0.0105), (0.086, 0.007), (0.086, 0.0005)], 12)
+    pocket = lathe([(0.0745, 0.0155), (0.0745, 0.0005)], 24)
+    return join(*[faced(m) for m in metal]), join(*[turned(nut, k) for k in range(6)]), join(*[turned(pocket, k) for k in range(6)])
+
 
 def convex_hull(p):
     p = p[np.lexsort((p[:, 1], p[:, 0]))]
@@ -486,18 +565,18 @@ def lettering(text, size, place):
 
 
 def make_tyre():
-    """265/70 R16 all-terrain: lathed carcass with raised tread blocks."""
-    half, r0, r1 = 0.132, 0.226, TYRE_R
-    wallp = [(0.100, r0), (0.112, r0 + 0.012), (0.126, r0 + 0.045), (half, r0 + 0.085), (0.128, r1 - 0.045), (0.121, r1 - 0.020), (0.108, r1 - 0.009)]
+    """265/65 R17 all-season: lathed carcass with raised tread blocks."""
+    half, r0, r1 = 0.132, 0.228, TYRE_R
+    wallp = [(0.100, r0), (0.112, r0 + 0.012), (0.126, r0 + 0.045), (half, r0 + 0.080), (0.128, r1 - 0.045), (0.121, r1 - 0.020), (0.108, r1 - 0.009)]
     prof = wallp + [(-x, r) for x, r in wallp[::-1]]
-    carcass = lathe(prof, 72, crease=0.5)
+    carcass = lathe(prof[::-1], 72, crease=0.5)        # this direction faces outwards; the app does not draw backs
     blocks = []
     n = 56
     rows = [(-0.106, 0.034, 0.0), (-0.062, 0.036, 0.5), (-0.0165, 0.029, 0.0), (0.0165, 0.029, 0.5), (0.062, 0.036, 0.0), (0.106, 0.034, 0.5)]
     for x, w, ph in rows:
         for i in range(n):
             a0 = (i + ph) / n * 2 * np.pi
-            a1 = a0 + 0.76 / n * 2 * np.pi
+            a1 = a0 + 0.86 / n * 2 * np.pi
             sk = 0.10 / n * 2 * np.pi * np.sign(x)
             top = r1 if abs(x) < 0.1 else r1 - 0.002
             q = []
