@@ -53,6 +53,7 @@ export class Garage extends Showroom {
       bakedMap(cardsUrl),
       ...['wall', 'struct', 'props', 'ceiling', 'light', 'tile'].map((n) => bakedMap(`${dir}${n}.webp`)),
     ])
+    if (this.gone) return
     this.reflect(hdr)
     this.pictures = pictures
     const [wall, struct, props, ceiling, light, tile] = maps

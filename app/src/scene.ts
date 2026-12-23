@@ -139,12 +139,15 @@ export class Showroom {
     canvas.addEventListener('webglcontextrestored', () => this.wake())
   }
 
+  protected gone = false // disposed while still loading: must not touch the canvas again, its successor may be using it
+
   async loadRoom() {
     const [room, hdr, ...maps] = await Promise.all([
       gltf.loadAsync(base + 'room.glb'),
       new HDRLoader().loadAsync(base + 'env.hdr'),
       ...['wall', 'floor', 'struct', 'shell'].map((n) => bakedMap(`${base}${n}.webp`)),
     ])
+    if (this.gone) return
     this.reflect(hdr)
 
     const [wall, floor, struct, shell] = maps
@@ -358,6 +361,7 @@ export class Showroom {
   }
 
   dispose() {
+    this.gone = true
     cancelAnimationFrame(this.raf)
     this.loadId++
     this.clearCar()
