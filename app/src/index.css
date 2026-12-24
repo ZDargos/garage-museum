@@ -298,6 +298,19 @@ canvas:focus-visible {
   color: var(--chalk);
   outline: none;
 }
+/* in a turned app, a vertical photo or video turns back, so it fills a phone held upright */
+.turned .viewer.tall {
+  inset: 100% auto auto 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  transform-origin: 0 0;
+  transform: rotate(-90deg);
+  --l: max(16px, env(safe-area-inset-left));
+  --r: max(16px, env(safe-area-inset-right));
+  --t: env(safe-area-inset-top);
+  --b: env(safe-area-inset-bottom);
+}
 .frame {
   position: absolute;
   inset: var(--t) 0 calc(44px + var(--b));

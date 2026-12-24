@@ -15,7 +15,7 @@ export default defineConfig({
         short_name: 'Garage',
         description: 'A personal automotive museum',
         display: 'standalone',
-        orientation: 'landscape',
+        orientation: 'any', // the app turns itself, and vertical photos need an upright screen
         background_color: '#0b0c0d',
         theme_color: '#0b0c0d',
         icons: [

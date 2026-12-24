@@ -58,6 +58,7 @@ export function Viewer({ car, id, go, close }: { car: string; id: string; go: (i
   const { items } = useMedia()
   const box = useRef<HTMLDialogElement>(null)
   const [sure, setSure] = useState(false)
+  const [tall, setTall] = useState(false)
   const mine = mediaOf(items, car)
   const at = mine.findIndex((i) => i.id === id)
   const item = mine[at]
@@ -72,9 +73,18 @@ export function Viewer({ car, id, go, close }: { car: string; id: string; go: (i
     if (e.key === 'ArrowRight') step(1)
   }
   return (
-    <dialog open className="viewer" ref={box} tabIndex={-1} aria-label="Photos and videos" onKeyDown={key}>
+    <dialog open className={`viewer ${tall ? 'tall' : ''}`} ref={box} tabIndex={-1} aria-label="Photos and videos" onKeyDown={key}>
       <div className="frame" key={id}>
-        {item.kind === 'photo' ? <img src={urlOf(item, 'file')} alt={`Photo ${at + 1} of ${mine.length}`} draggable={false} /> : <Film item={item} />}
+        {item.kind === 'photo' ? (
+          <img
+            src={urlOf(item, 'file')}
+            alt={`Photo ${at + 1} of ${mine.length}`}
+            draggable={false}
+            onLoad={({ currentTarget: i }) => setTall(i.naturalHeight > i.naturalWidth)}
+          />
+        ) : (
+          <Film item={item} shape={setTall} />
+        )}
       </div>
       <div className="bar">
         <span>
@@ -82,7 +92,7 @@ export function Viewer({ car, id, go, close }: { car: string; id: string; go: (i
         </span>
         <div className="actions">
           <button onClick={() => (sure ? (close(), remove(item)) : setSure(true))}>{sure ? 'Remove from this device?' : 'Remove'}</button>
-          {mine.length > 1 && (
+          {mine.length > 1 && !sure && (
             <>
               <button onClick={() => step(-1)}>Previous</button>
               <button onClick={() => step(1)}>Next</button>
@@ -95,8 +105,18 @@ export function Viewer({ car, id, go, close }: { car: string; id: string; go: (i
   )
 }
 
-function Film({ item }: { item: Item }) {
+function Film({ item, shape }: { item: Item; shape: (tall: boolean) => void }) {
   const [broken, setBroken] = useState(false)
   if (broken) return <p role="status">This video cannot be played here.</p>
-  return <video src={urlOf(item, 'file')} poster={urlOf(item, 'thumb')} controls playsInline autoPlay onError={() => setBroken(true)} />
+  return (
+    <video
+      src={urlOf(item, 'file')}
+      poster={urlOf(item, 'thumb')}
+      controls
+      playsInline
+      autoPlay
+      onLoadedMetadata={({ currentTarget: v }) => shape(v.videoHeight > v.videoWidth)}
+      onError={() => setBroken(true)}
+    />
+  )
 }
