@@ -71,7 +71,7 @@ Same terms as above: all from Sketchfab, downloaded 23 December 2026, Creative C
 
 What changed, and what is not exact:
 
-- **MR2** (`toyota_mr2_1992.py`): thinned out, add-on front lip removed, new materials and tyres. The tail lamps are the later Japanese shape, and the wheels are the source's.
+- **MR2** (`toyota_mr2_1992.py`): thinned out, add-on front lip removed, new materials and tyres. The tail lamps are the later Japanese shape, and the wheels are the source's. The headlamp units are the source's too, kept as separate parts so that they can pop up.
 - **ZX-7R** (`kawasaki_zx7r_1999.py`): **a Honda VFR400R underneath**, scaled to the ZX-7R's wheelbase. Repainted, lettered, black wheels, new chain, silencer moved to the right. Fairing, frame and single-sided rear arm are the Honda's.
 - **Cobalt SS** (`chevrolet_cobalt_ss_2006.py`): **a Pontiac G5 underneath**, the Cobalt's twin. New grille, bowties and the tall supercharged wing, all by eye. Bumpers are the G5's. The source's cabin is crude, so the seats and dashboard are the S5's (number 18). The wheels were made for this project and are only similar to the Cobalt's.
 - **3000GT, beige** (`mitsubishi_3000gt_1991_beige.py`): the red VR-4 repainted, so it has the VR-4's bodywork. The list does not give its trim.
@@ -176,7 +176,7 @@ The versions from before that are kept under the git tag `before-garages`; the R
 
 ## Accuracy pass
 
-On 23 and 24 December 2026 every full model was compared with photographs from Wikimedia Commons of the real vehicle or its generation (twins, such as the two GSX-R1000s, share theirs). The photographs were only looked at; none are in the project.
+On 23 and 24 December 2026 every full model was compared with photographs from Wikimedia Commons of the real vehicle or its generation (twins, such as the two GSX-R1000s, share theirs). The photographs were only looked at; none are in the project. The MR2 went back to its earlier shape afterwards, so its corrections (tail lamps, amber signals, side intakes, seams) are not in the app.
 
 - Added or corrected by hand (`blender/skin.py`): fuel doors, door and hood seams, badges and lettering, lamps, mirrors, spoilers, exhaust tips, number plates. Each vehicle's credit in the app lists its own changes.
 - Colours corrected from the photographs: S5 mirrors, Elantra N and E320 tail lamps, front signals of the 1995 and 1997 3000GT, lettering of the Sierra.

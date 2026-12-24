@@ -9,7 +9,7 @@ Updated 23 December 2026.
 ## Checked, on a PC browser at iPhone size (852 × 393 and 393 × 852)
 
 - Showroom, vehicle, reflections and shadow render without console errors
-- Drag, pinch, double-tap, Inspect, tabs, settings and credits
+- Drag, pinch, double-tap, tapping the MR2's front for its headlights, Inspect, tabs, settings and credits
 - Portrait: the interface turns sideways and touch directions follow
 - Walking past all 41 vehicles twice leaves memory use unchanged; so does switching through them in the single showroom
 - Changing course midway, the short way round from 1 to 41, a vehicle that is not saved yet, and switching garages

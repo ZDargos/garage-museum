@@ -3,9 +3,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { Picture, Unpacked } from './unpack'
+import type { VehicleInfo } from './vehicles'
 
 export type Quality = 'high' | 'saver'
-export type VehicleAssets = { model: string; shadow: string; shadowSize?: number; yaw?: number; dist?: number; aim?: number }
+export type VehicleAssets = { model: string; shadow: string; shadowSize?: number; yaw?: number; dist?: number; aim?: number; lamps?: VehicleInfo['lamps'] }
 
 const base = import.meta.env.BASE_URL + 'showroom/'
 export const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -150,15 +151,28 @@ function useLevels(mesh: THREE.Mesh) {
   }
 }
 
+/** Pop-up headlamps of a loaded vehicle; at runs from 0, closed, to 1. */
+type Lamps = NonNullable<VehicleInfo['lamps']> & { parts: { o: THREE.Object3D; closed: THREE.Matrix4 }[]; up: boolean; at: number }
+const RISE = 0.7 // seconds
+
+function swing({ y, z, turn, parts, at }: Lamps) {
+  const m = new THREE.Matrix4().makeRotationX(-turn * THREE.MathUtils.smoothstep(at, 0, 1))
+  m.premultiply(new THREE.Matrix4().makeTranslation(0, y, z)).multiply(new THREE.Matrix4().makeTranslation(0, -y, -z))
+  for (const { o, closed } of parts) o.matrix.multiplyMatrices(m, closed)
+}
+
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
 export async function loadVehicle(v: VehicleAssets, aniso: number) {
   const unpacked = await unpack(v)
   const model = await assembler.parseAsync({ ...unpacked.json, unpacked } as never, '')
   const shadow = empty(unpacked.shadow)
   shadow.magFilter = shadow.minFilter = THREE.LinearFilter
+  const parts: Lamps['parts'] = []
+  if (v.lamps) model.scene.userData.lamps = { ...v.lamps, parts, up: false, at: 0 } satisfies Lamps
   model.scene.traverse((o) => {
     o.updateMatrix()
-    o.matrixAutoUpdate = false // nothing moves inside a vehicle
+    o.matrixAutoUpdate = false // nothing moves inside a vehicle but its headlamps, see swing
+    if (o.name.startsWith('lamp_')) parts.push({ o, closed: o.matrix.clone() })
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
     useLevels(mesh)
@@ -243,6 +257,8 @@ export class Showroom {
   private last = 0
   protected loadId = 0
   autoRotate = false
+  protected still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  private swinging = new Set<Lamps>()
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -457,6 +473,34 @@ export class Showroom {
     this.wake()
   }
 
+  protected get selected(): THREE.Object3D | undefined {
+    return this.car.children[0]
+  }
+
+  /** Raises or lowers the headlamps of the selected vehicle; false when they do not move. */
+  toggleLamps() {
+    const lamps: Lamps | undefined = this.selected?.userData.lamps
+    if (!lamps) return false
+    lamps.up = !lamps.up
+    this.swinging.add(lamps)
+    this.wake()
+    return true
+  }
+
+  /** A tap at a point of the canvas, in fractions from its top left; true when it hit something that reacts. */
+  tap(x: number, y: number) {
+    const { selected } = this
+    const lamps: Lamps | undefined = selected?.userData.lamps
+    if (!lamps) return false
+    const ray = new THREE.Raycaster()
+    ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), this.camera)
+    ray.ray.applyMatrix4(selected!.matrixWorld.clone().invert())
+    // the shapes themselves are only on the graphics chip. shortcut: a box as wide and high as the MR2 below its windows, measure it when a second car gets this
+    const body = new THREE.Box3(new THREE.Vector3(-0.9, 0, -2.1), new THREE.Vector3(0.9, lamps.y + 0.15, lamps.z + 0.55))
+    const hit = ray.ray.intersectBox(body, new THREE.Vector3())
+    return !!hit && hit.z > lamps.z - 0.6 && this.toggleLamps()
+  }
+
   /** Shifts the vehicle out from behind the panels: fractions of the canvas covered on the right and bottom. */
   setInset(right: number, vertical: number) {
     this.goal.inset = right / 2
@@ -526,6 +570,13 @@ export class Showroom {
         moving = true
         this.now[key] += d * k
       } else this.now[key] = this.goal[key]
+    }
+    for (const lamps of this.swinging) {
+      const { up, at } = lamps
+      lamps.at = this.still ? Number(up) : THREE.MathUtils.clamp(at + (up ? dt : -dt) / RISE, 0, 1)
+      swing(lamps)
+      if (lamps.at === Number(up)) this.swinging.delete(lamps)
+      moving = true
     }
     return moving
   }

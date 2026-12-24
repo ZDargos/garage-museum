@@ -37,7 +37,6 @@ export class Garage extends Showroom {
   private parked = false // a vehicle has arrived and the curtain is open
   private style: Style
   private list: Entry[]
-  private still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   constructor(canvas: HTMLCanvasElement, style: Style, list: Entry[]) {
     super(canvas)
@@ -281,6 +280,10 @@ export class Garage extends Showroom {
       bay.spin.rotation.y = bay.yaw
     }
     return moving
+  }
+
+  protected get selected() {
+    return this.bays.get(this.slot)?.model
   }
 
   protected get turning() {

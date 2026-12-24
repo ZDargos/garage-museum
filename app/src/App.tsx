@@ -15,7 +15,7 @@ const OWNERSHIP = [
   ['status', 'Status'],
 ] as const
 
-const assets = (v: Vehicle) => ({ model: v.modelUrl, light: v.lightUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim })
+const assets = (v: Vehicle) => ({ model: v.modelUrl, light: v.lightUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim, lamps: v.lamps })
 
 const read = (key: string, fallback: string) => localStorage.getItem(key) ?? fallback
 
@@ -139,10 +139,11 @@ export default function App() {
 
   const step = useCallback((d: number) => setIndex((i) => (i + d + vehicles.length) % vehicles.length), [])
 
-  // --- touch: one finger turns the vehicle, two fingers zoom, a double tap resets
+  // --- touch: one finger turns the vehicle, two fingers zoom, a double tap resets, a tap on pop-up headlamps moves them
   const touches = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef(0)
   const lastTap = useRef(0)
+  const travel = useRef(0) // pixels since the first finger came down
   const local = (dx: number, dy: number): [number, number] => (portrait ? [dy, -dx] : [dx, dy])
   const spread = () => {
     const [a, b] = [...touches.current.values()]
@@ -151,12 +152,17 @@ export default function App() {
   const down = (e: React.PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId)
     touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (touches.current.size === 2) pinch.current = spread()
+    if (touches.current.size === 1) travel.current = 0
+    if (touches.current.size === 2) {
+      pinch.current = spread()
+      travel.current = Infinity
+    }
   }
   const move = (e: React.PointerEvent) => {
     const p = touches.current.get(e.pointerId)
     if (!p) return
     const d = local(e.clientX - p.x, e.clientY - p.y)
+    travel.current += Math.hypot(...d)
     touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (touches.current.size === 1) room.current?.rotate(...d)
     else if (touches.current.size === 2) {
@@ -170,6 +176,9 @@ export default function App() {
     if (touches.current.size) return
     room.current?.release()
     if (e.type !== 'pointerup') return
+    const { left, right, top, width, height } = e.currentTarget.getBoundingClientRect()
+    const [x, y] = portrait ? [(e.clientY - top) / height, (right - e.clientX) / width] : [(e.clientX - left) / width, (e.clientY - top) / height]
+    if (travel.current < 10 && room.current?.tap(x, y)) return
     if (e.timeStamp - lastTap.current < 280) room.current?.reset()
     lastTap.current = e.timeStamp
   }
@@ -180,6 +189,7 @@ export default function App() {
       ArrowRight: () => room.current?.rotate(24, 0),
       ArrowUp: () => room.current?.zoom(0.92),
       ArrowDown: () => room.current?.zoom(1.08),
+      Enter: () => room.current?.toggleLamps(),
     }
     if (act[e.key]) {
       e.preventDefault()
@@ -195,7 +205,7 @@ export default function App() {
           ref={canvas}
           tabIndex={0}
           role="img"
-          aria-label={car ? `3D view of the ${car.year} ${car.make} ${car.model}. Arrow keys rotate and zoom.` : 'Empty showroom'}
+          aria-label={car ? `3D view of the ${car.year} ${car.make} ${car.model}. Arrow keys rotate and zoom.${car.lamps ? ' Enter raises or lowers the headlights.' : ''}` : 'Empty showroom'}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}

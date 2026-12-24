@@ -7,9 +7,9 @@
 z = 0, centred, front towards -Y. `preview` renders stills only. `export` bakes ambient occlusion and the
 floor shadow, renders the thumbnail and writes model.glb, shadow.webp and thumb.webp.
 """
-import bpy, importlib, math, os, sys
+import bpy, importlib, json, math, os, sys
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -190,6 +190,20 @@ if flat:
     bpy.context.view_layer.objects.active = flat[0]
     bpy.ops.object.bake(type="AO")
 
+# pop-up headlamps, the parts named lamp_..., get their shading as it is when raised; closed, the cover hides what that changes
+lamps = json.load(open(os.path.join(APP, "vehicle.json"), encoding="utf8")).get("lamps")
+moving = {o for o in obs if o.name.startswith("lamp_")} if lamps else set()
+if moving:
+    hinge = Matrix.Translation((0, -lamps["z"], lamps["y"]))
+    for o in moving:
+        o.matrix_world = hinge @ Matrix.Rotation(-lamps["turn"], 4, "X") @ hinge.inverted()
+    for o in solid:
+        o.select_set(o in moving)
+    bpy.context.view_layer.objects.active = next(o for o in solid if o in moving)
+    bpy.ops.object.bake(type="AO")
+    for o in moving:
+        o.matrix_world = Matrix()
+
 for o in solid:                                       # grooves modelled into coarse panels would look sooty
     if hasattr(recipe, "PAINT_SHADE") and o.data.materials[0].name.startswith("paint"):
         c = np.empty(len(o.data.vertices) * 4)
@@ -256,11 +270,11 @@ sc.render.image_settings.color_mode = "RGBA"
 camera(math.pi / 2, 0.05, DIST, 74, AIM)
 render(os.path.join(APP, "thumb.webp"), 480, 208, "WEBP")
 
-# --- one mesh per material, so the phone draws the vehicle in a handful of calls ---
+# --- one mesh per material (and one more where it moves), so the phone draws the vehicle in a handful of calls ---
 bpy.data.objects.remove(sc.camera)
 groups = {}
 for o in obs:
-    groups.setdefault(o.data.materials[0].name, []).append(o)
+    groups.setdefault(("lamp_" if o in moving else "") + o.data.materials[0].name, []).append(o)
 for name, group in groups.items():
     bpy.ops.object.select_all(action="DESELECT")
     for o in group:

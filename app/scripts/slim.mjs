@@ -1,5 +1,6 @@
 // Makes the models cheap to draw without a visible difference:
 //  1. drops triangles hidden from every place the camera can reach (above the floor, and below it for the reflection)
+//     (pop-up headlamps count closed, halfway and raised)
 //  2. stores coarser index lists over the same vertices, each within a known error in millimetres; scene.ts picks one by pixel size
 //  3. writes light.glb next to it: the same vehicle for a quick look, which the garages keep in memory for the whole collection
 // The halls keep every triangle; they are only cut into stretches, so that those out of view can be skipped.
@@ -204,6 +205,7 @@ function read(doc) {
       const mat = prim.getMaterial()
       prims.push({
         prim, pos,
+        lamp: node.getName().startsWith('lamp_'),
         idx: new Uint32Array(prim.getIndices().getArray()),
         glass: mat.getAlphaMode() === 'BLEND',
         both: mat.getDoubleSided(),
@@ -234,33 +236,39 @@ function eyes({ dist = 9.2, aim = 0.88 }) {
 }
 
 /** Sets keep: the triangles each group of eyes sees, with two rings around them so that nothing a sample missed is lost. */
-async function visible(id, prims, groups) {
+async function visible(id, prims, groups, lamps) {
   const count = (l) => l.reduce((n, p) => n + p.idx.length / 3, 0)
   const solid = prims.filter((p) => !p.glass).sort((a, b) => a.both - b.both)
   const total = count(solid)
   const single = count(solid.filter((p) => !p.both))
-  const pos = new Float32Array(total * 9)
-  const lo = [1e9, 1e9, 1e9]
-  const hi = [-1e9, -1e9, -1e9]
-  let o = 0
-  for (const p of solid)
-    for (const i of p.idx)
-      for (let k = 0; k < 3; k++) {
-        const v = (pos[o++] = p.pos[i * 3 + k])
-        lo[k] = Math.min(lo[k], v)
-        hi[k] = Math.max(hi[k], v)
-      }
-  const centre = lo.map((v, k) => (v + hi[k]) / 2)
-  const job = { pos, info: { groups, single, both: total - single, centre, radius: Math.hypot(...lo.map((v, k) => hi[k] - v)) / 2 } }
-  jobs.set(id, job)
-  if (await run(`see('${id}')`)) throw new Error('GL error')
-  jobs.delete(id)
+  const seen = new Uint8Array(total * groups.length)
+  for (const turn of lamps ? [0, lamps.turn / 2, lamps.turn] : [0]) {
+    const pos = new Float32Array(total * 9)
+    const lo = [1e9, 1e9, 1e9]
+    const hi = [-1e9, -1e9, -1e9]
+    let o = 0
+    for (const p of solid) {
+      const at = p.lamp && turn ? raised(p.pos, lamps, turn) : p.pos
+      for (const i of p.idx)
+        for (let k = 0; k < 3; k++) {
+          const v = (pos[o++] = at[i * 3 + k])
+          lo[k] = Math.min(lo[k], v)
+          hi[k] = Math.max(hi[k], v)
+        }
+    }
+    const centre = lo.map((v, k) => (v + hi[k]) / 2)
+    const job = { pos, info: { groups, single, both: total - single, centre, radius: Math.hypot(...lo.map((v, k) => hi[k] - v)) / 2 } }
+    jobs.set(id, job)
+    if (await run(`see('${id}')`)) throw new Error('GL error')
+    jobs.delete(id)
+    job.seen.forEach((v, i) => (seen[i] |= v))
+  }
   for (const p of prims) p.keep = groups.map(() => p.idx)
   groups.forEach((_, g) => {
     let at = g * total
     for (const p of solid) {
       const n = p.idx.length / 3
-      let on = job.seen.subarray(at, at + n)
+      let on = seen.subarray(at, at + n)
       at += n
       const corner = (t, c) => p.weld[p.idx[t * 3 + c]]
       for (let ring = 0; ring < 2; ring++) {
@@ -271,6 +279,12 @@ async function visible(id, prims, groups) {
       p.keep[g] = p.idx.filter((_, i) => on[Math.floor(i / 3)])
     }
   })
+}
+
+/** Positions swung upwards about the hinge, as swing in scene.ts does it. */
+function raised(pos, { y, z }, turn) {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)]
+  return pos.map((v, i) => (i % 3 === 1 ? y + (v - y) * c + (pos[i + 1] - z) * s : i % 3 === 2 ? z + (v - z) * c - (pos[i - 1] - y) * s : v))
 }
 
 /** Marks the vertices on real edges, where the surface turns by more than 15 degrees or its picture jumps; the simplifier may only blend across the others. */
@@ -324,7 +338,8 @@ function ordered(idx) {
 async function thin(doc, id) {
   const prims = read(doc)
   if (process.argv.includes('--thin')) for (const p of prims) p.idx = coarser(p, p.idx, THIN)
-  await visible(id, prims, eyes(JSON.parse(readFileSync(new URL(`${id}/vehicle.json`, root), 'utf8'))))
+  const info = JSON.parse(readFileSync(new URL(`${id}/vehicle.json`, root), 'utf8'))
+  await visible(id, prims, eyes(info), info.lamps)
   const sums = [...ABOVE, ...BELOW].fill(0)
   for (const p of prims) {
     const lists = [...ABOVE.map((l) => [p.keep[0], l]), ...BELOW.map((l) => [p.keep[1], l])].map((a) => ordered(coarser(p, ...a)))
