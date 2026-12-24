@@ -17,7 +17,7 @@ export async function saveVehicles(onProgress: (saved: number, total: number) =>
   let saved = 0
   onProgress(0, total)
   for (const v of vehicles) {
-    const urls = [v.modelUrl, v.shadowUrl, v.thumbUrl].map((u) => new URL(u, location.href).href)
+    const urls = [v.modelUrl, v.lightUrl, v.shadowUrl, v.thumbUrl].map((u) => new URL(u, location.href).href)
     urls.forEach((u) => wanted.add(u))
     try {
       for (const u of urls) if (!(await cache.match(u, { ignoreVary: true }))) await cache.add(u)

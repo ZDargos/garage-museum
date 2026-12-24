@@ -44,18 +44,19 @@ Late frames (over 17.5 ms) while switching, on the same PC with its processor sl
 
 Slowed four times there is one late frame (21 ms), at full speed none (worst 9 ms, warehouse).
 
-- Vehicles are fetched and unpacked in a worker, then sent to the graphics chip in portions of at most 1 MB of pixels, or one part of the shape, per frame.
-- Their pixels are not kept afterwards. When iOS clears the graphics memory, the vehicles are loaded again and the reflections rebuilt (tested by forcing it on a PC, in all three garages).
+- Vehicles are fetched and unpacked in a worker, then sent to the graphics chip about 4 MB per frame (at 60 frames a second), so a jump shows the full vehicle after 0.1 to 0.9 seconds, before the camera gets there.
+- Until then, and in passing, a light 3D version stands there. All 41 stay in memory, about 97 MB, loaded in the first 3 seconds or so after opening.
+- Neither pixels nor shapes are kept in ordinary memory afterwards. When iOS clears the graphics memory, the vehicles are loaded again and the reflections rebuilt (tested by forcing it on a PC, in all three garages).
 
 ## Size
 
-About 100 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each. The walk-through garages keep about four vehicles in memory (three on Battery saver), the single showroom one.
+About 132 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each, their light versions 0.8 MB on average. The walk-through garages keep about four full vehicles in memory (three on Battery saver), the single showroom one.
 
 ## Decisions
 
 - **Web app, not native:** the only way to install permanently on an iPhone with no Mac, fee or renewals.
 - **The vehicle turns, the camera does not:** room light stays put, so reflections slide over the paint.
-- **Walk-through garages are one three-bay section, repeated:** 41 bays cost no more than three. Vehicles the camera flies past are small pictures; real models load only around the selected one.
+- **Walk-through garages are one three-bay section, repeated:** 41 bays cost no more than three. Vehicles the camera flies past are light versions; full models load only around the selected one.
 - **Showroom light is baked in Blender:** realistic light at almost no cost to the phone.
 - **Draws only while something moves:** a resting showroom uses next to no battery.
 - **Most vehicles are edited versions of close relatives** (the Sequoia was a Tundra, the Cobalt a Pontiac G5, several motorcycles are other makes; the Ninja H2 is only a stand-in): see `docs/ASSETS.md`.

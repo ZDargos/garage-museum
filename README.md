@@ -20,7 +20,7 @@ Drag to turn the vehicle, pinch to zoom, double-tap to reset. **Inspect** hides 
 
 Settings, Garage chooses between three:
 
-- **Night garage** and **Warehouse**: every vehicle is parked in one long row, and the camera travels to the one you select. Only the vehicles around the selected one are loaded; the others are pictures until you get near them.
+- **Night garage** and **Warehouse**: every vehicle is parked in one long row, and the camera travels to the one you select. The vehicles around the selected one are loaded in full; all others are there as lighter 3D versions.
 - **Single showroom**: the original, with one vehicle at a time.
 
 ## Photos and videos
@@ -72,6 +72,7 @@ Create `app/src/vehicles/<id>/` with four files. Nothing needs registering, and 
 | `vehicle.json` | Name, year, category, specs, ownership, notes, credit. Copy the Sequoia's. |
 | `model.glb` | The model: metres, ground at 0, centred, front facing +Z (glTF) |
 | `shadow.webp` | The baked floor shadow, 8 × 8 m |
+| `light.glb` | A lighter version for the garages, made by `app/scripts/slim.mjs` |
 | `thumb.webp` | The picture in the strip |
 
 The last three come from the Blender pipeline:
@@ -79,8 +80,7 @@ The last three come from the Blender pipeline:
 1. Put the downloaded original in `assets/original/` (it is not committed) and record it in `docs/ASSETS.md`.
 2. Write `blender/vehicles/<name>.py` with `build(root, materials)` that returns the objects: metres, Z up, front towards -Y. `toyota_sequoia_2003.py` is a full example; a model that is already good only needs scaling, centring and materials from the palette in `blender/vehicle.py`.
    Helpers for scaling, repainting textures and adding tyres are in `blender/convert.py`. Set `PAINT` in the script for the vehicle's own colour.
-3. Run `blender\build-vehicle.ps1 <name> <id>`, adding `-Simplify` for models over about 150,000 triangles. Its last step, `app/scripts/slim.mjs`, drops what can never be seen and adds the levels of detail (needs Microsoft Edge).
-4. With `npm run dev` running, run `node scripts/cards.mjs` in `app`. It takes the pictures the garages show in passing (needs Microsoft Edge). Until then a new vehicle's bay is empty while the camera passes.
+3. Run `blender\build-vehicle.ps1 <name> <id>`, adding `-Simplify` for models over about 150,000 triangles. Its last step, `app/scripts/slim.mjs`, drops what can never be seen, adds the levels of detail and makes `light.glb` (needs Microsoft Edge).
 
 Motorcycles work the same way; use `"drive": "Chain"`, `"Belt"` or `"Shaft"`, and copy `dist` and `aim` from the Ninja so the camera moves closer. Aim for under 300,000 triangles and 3 MB per vehicle.
 

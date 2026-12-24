@@ -1,7 +1,5 @@
 import * as THREE from 'three'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
-import cards from './cards.json'
-import cardsUrl from './cards.webp'
 import { bakedMap, dispose, gltf, loadVehicle, MIRROR, PROFILE, SHADOW_SIZE, Showroom, VIEW, type VehicleAssets } from './scene'
 
 const PITCH = 6.4 // metres between bays; this and YAW must match blender/garage.py
@@ -17,12 +15,13 @@ export const STYLES = {
 }
 export type Style = keyof typeof STYLES
 
-type Entry = VehicleAssets & { id: string }
-type Bay = { spin: THREE.Group; card?: THREE.Mesh; model?: THREE.Object3D; pending?: Promise<void>; yaw: number }
+type Entry = VehicleAssets & { light: string }
+type Bay = { spin: THREE.Group; model?: THREE.Object3D; pending?: Promise<void>; yaw: number }
 
 /**
  * Every vehicle parked in one endless row. Bay s holds vehicle s modulo the collection, so the row wraps round.
- * Only vehicles beside the selected one are loaded; anything the camera flies past is a picture on a card.
+ * Only vehicles beside the selected one are loaded in full; anything the camera flies past, or that has yet to
+ * arrive, is its light version, and those stay in memory for the whole collection.
  */
 export class Garage extends Showroom {
   protected row = true
@@ -32,7 +31,9 @@ export class Garage extends Showroom {
   private dir = 1
   private x = 0
   private speed = 0
-  private pictures?: THREE.Texture
+  private lights: THREE.Object3D[] = []
+  private coming = new Map<number, Promise<void>>() // light versions on their way
+  private wipes = 0 // times the graphics chip has lost everything
   private parked = false // a vehicle has arrived and the curtain is open
   private style: Style
   private list: Entry[]
@@ -49,15 +50,13 @@ export class Garage extends Showroom {
 
   async loadRoom() {
     const dir = `${import.meta.env.BASE_URL}${this.style}/`
-    const [hall, hdr, pictures, ...maps] = await Promise.all([
+    const [hall, hdr, ...maps] = await Promise.all([
       gltf.loadAsync(dir + 'hall.glb'),
       new HDRLoader().loadAsync(dir + 'env.hdr'),
-      bakedMap(cardsUrl),
       ...['wall', 'struct', 'props', 'ceiling', 'light', 'tile'].map((n) => bakedMap(`${dir}${n}.webp`)),
     ])
     if (this.gone) return
     this.reflect(hdr)
-    this.pictures = pictures
     const [wall, struct, props, ceiling, light, tile] = maps
     for (const t of [wall, struct, props, tile]) t.anisotropy = PROFILE[this.quality].aniso
     const { lamp, glow } = STYLES[this.style]
@@ -115,38 +114,19 @@ export class Garage extends Showroom {
     return m
   }
 
+  private index(slot: number) {
+    return mod(slot, this.list.length)
+  }
+
   private bay(slot: number) {
     let bay = this.bays.get(slot)
     if (bay) return bay
     bay = { spin: new THREE.Group(), yaw: YAW }
-    const v = this.list[mod(slot, this.list.length)]
     bay.spin.position.x = slot * PITCH
     bay.spin.rotation.y = YAW
     this.scene.add(bay.spin)
-    const cell = (cards.ids as string[]).indexOf(v.id)
-    if (cell >= 0) {
-      const col = cell % cards.cols
-      const row = Math.floor(cell / cards.cols)
-      const plane = new THREE.PlaneGeometry(cards.width, cards.height)
-      const uv = plane.attributes.uv
-      for (let i = 0; i < 4; i++) uv.setXY(i, (col + uv.getX(i)) / cards.cols, (row + 1 - uv.getY(i)) / cards.rows)
-      // no depth test: the picture's near wheels reach below its own footprint on the floor
-      const m = new THREE.MeshBasicMaterial({ map: this.pictures, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
-      bay.card = new THREE.Mesh(plane, m)
-      bay.card.position.set(slot * PITCH, VIEW.aim, 0)
-      bay.card.rotation.set(-VIEW.pitch, AZIMUTH, 0, 'YXZ')
-      // The near wheels stand in front of the picture, more so towards the nose, so its reflection starts lower there.
-      const angle = YAW - AZIMUTH
-      const fall = 2 * (Math.sin(VIEW.pitch) + (v.aim ?? VIEW.aim) / ((v.dist ?? VIEW.dist) * DIST)) // twice the camera's height over its distance
-      const lean = fall / Math.tan(angle)
-      const lift = (fall * (v.dist ? 0.1 : 0.8)) / Math.sin(angle) // half the track; motorcycles are the ones seen from nearer
-      bay.card.onBeforeRender = function (_renderer, _scene, camera) {
-        if (camera.position.y > 0) return // only the view from below, for the floor
-        this.matrixWorld.elements[1] += lean
-        this.matrixWorld.elements[13] += lift
-      }
-      this.scene.add(bay.card)
-    }
+    const light = this.lights[this.index(slot)]
+    if (light) bay.spin.add(light)
     this.bays.set(slot, bay)
     return bay
   }
@@ -160,8 +140,50 @@ export class Garage extends Showroom {
   }
 
   private async fetch(slot: number, bay: Bay) {
-    const first = !this.parked
-    const { model, shadow } = await loadVehicle(this.list[mod(slot, this.list.length)], PROFILE[this.quality].aniso)
+    const i = this.index(slot)
+    const model = await this.bring(this.list[i], () => this.bays.get(slot) !== bay, !this.parked)
+    if (!model) return
+    this.parked = true
+    if (this.lights[i]) bay.spin.remove(this.lights[i])
+    bay.model = model
+    bay.spin.add(model)
+    this.mirrorKey = ''
+    this.wake()
+  }
+
+  /** Loads the light version of a vehicle, to stay. */
+  private light(i: number) {
+    let l = this.coming.get(i)
+    if (l) return l
+    const { wipes } = this
+    const { light: model, shadow } = this.list[i]
+    l = this.bring({ model, shadow, shadowSize: 256 }, () => this.gone || wipes !== this.wipes).then(
+      (light) => {
+        if (!light) return
+        this.lights[i] = light
+        for (const [s, bay] of this.bays) if (this.index(s) === i && !bay.model) bay.spin.add(light)
+        this.mirrorKey = ''
+        this.wake()
+      },
+      () => void this.coming.delete(i), // offline and not saved yet
+    )
+    this.coming.set(i, l)
+    return l
+  }
+
+  /** Loads all light versions, the nearest first. */
+  private async stock() {
+    const { slot, wipes } = this
+    for (let d = 0; d <= this.list.length / 2; d++)
+      for (const s of [slot + d, slot - d]) {
+        if (this.gone || wipes !== this.wipes) return
+        await this.light(this.index(s))
+      }
+  }
+
+  /** A vehicle with its shadow, on the graphics chip and ready to be shown; nothing when it is no longer wanted. */
+  private async bring(v: VehicleAssets, stale: () => boolean, hidden = false) {
+    const { model, shadow } = await loadVehicle(v, PROFILE[this.quality].aniso)
     shadow.colorSpace = THREE.SRGBColorSpace
     const patch = new THREE.Mesh(
       new THREE.PlaneGeometry(SHADOW_SIZE, SHADOW_SIZE).rotateX(-Math.PI / 2),
@@ -171,15 +193,9 @@ export class Garage extends Showroom {
     for (let i = 0; i < 4; i++) uv.setY(i, 1 - uv.getY(i))
     patch.position.y = 0.004
     model.add(patch)
-    const gone = () => this.bays.get(slot) !== bay
-    await this.deliver(model, [], gone, first)
-    if (gone()) return dispose(model)
-    this.parked = true
-    bay.model = model
-    bay.spin.add(model)
-    if (bay.card) bay.card.visible = false
-    this.mirrorKey = ''
-    this.wake()
+    await this.deliver(model, [], stale, hidden)
+    if (stale()) return dispose(model)
+    return model
   }
 
   /** Glides to a vehicle, the short way round. */
@@ -198,7 +214,9 @@ export class Garage extends Showroom {
     if (first) Object.assign(this.now, { dist: this.home.dist * 1.1, aim })
     Object.assign(this.goal, this.home)
     this.wake()
+    if (!first) void this.light(this.index(slot))
     await this.load(slot)
+    if (first) void this.stock()
     void this.fill(slot)
   }
 
@@ -211,18 +229,27 @@ export class Garage extends Showroom {
   private async fill(slot: number) {
     for (const s of this.wanted) {
       if (slot !== this.slot) return
-      await this.load(s).catch(() => {}) // offline and not saved yet: its picture stays
+      await this.load(s).catch(() => {}) // offline and not saved yet: its light version stays
     }
   }
 
   protected reload() {
     if (!this.bays.size) return
-    for (const [s, bay] of this.bays) this.clear(s, bay)
+    this.wipes++
+    this.empty()
     const { slot } = this
+    void this.stock()
     this.load(slot).then(
       () => this.fill(slot),
       () => {},
     )
+  }
+
+  private empty() {
+    for (const [s, bay] of this.bays) this.clear(s, bay)
+    this.lights.forEach(dispose)
+    this.lights = []
+    this.coming.clear()
   }
 
   protected advance(dt: number) {
@@ -263,12 +290,9 @@ export class Garage extends Showroom {
   private clear(slot: number, bay: Bay) {
     this.mirrorKey = ''
     this.bays.delete(slot)
-    dispose(bay.spin)
     this.scene.remove(bay.spin)
-    if (!bay.card) return
-    this.scene.remove(bay.card)
-    bay.card.geometry.dispose()
-    ;(bay.card.material as THREE.Material).dispose() // the picture itself is shared
+    if (bay.model) dispose(bay.model)
+    else bay.spin.clear() // the light version is only borrowed
   }
 
   protected pose() {
@@ -284,8 +308,7 @@ export class Garage extends Showroom {
   }
 
   dispose() {
-    for (const [s, bay] of this.bays) this.clear(s, bay)
-    this.pictures?.dispose()
+    this.empty()
     super.dispose()
   }
 }

@@ -16,8 +16,8 @@ async function get(url: string) {
   return r
 }
 
-async function picture(blob: Blob): Promise<Picture> {
-  const whole = await createImageBitmap(blob, RAW)
+async function picture(blob: Blob, resizeWidth?: number): Promise<Picture> {
+  const whole = await createImageBitmap(blob, { ...RAW, resizeWidth, resizeQuality: 'high' })
   const { width, height } = whole
   const rows = Math.max(1, Math.floor(PORTION / 4 / width))
   const starts = Array.from({ length: Math.ceil(height / rows) }, (_, i) => i * rows)
@@ -38,7 +38,7 @@ async function picture(blob: Blob): Promise<Picture> {
   return { width, height, rows, strips }
 }
 
-async function unpack(model: string, shadow: string): Promise<Unpacked> {
+async function unpack(model: string, shadow: string, shadowSize?: number): Promise<Unpacked> {
   const [glb, shade] = await Promise.all([get(model).then((r) => r.arrayBuffer()), get(shadow).then((r) => r.blob())])
   const length = new DataView(glb).getUint32(12, true)
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, length)))
@@ -61,12 +61,12 @@ async function unpack(model: string, shadow: string): Promise<Unpacked> {
     return out.buffer
   })
   for (const list of ['extensionsUsed', 'extensionsRequired']) json[list] = json[list]?.filter((e: string) => e !== 'EXT_meshopt_compression')
-  return { json, views, pictures, shadow: await picture(shade) }
+  return { json, views, pictures, shadow: await picture(shade, shadowSize) }
 }
 
-self.onmessage = async ({ data: { id, model, shadow } }) => {
+self.onmessage = async ({ data: { id, model, shadow, shadowSize } }) => {
   try {
-    const done = await unpack(model, shadow)
+    const done = await unpack(model, shadow, shadowSize)
     const strips = [...done.pictures, done.shadow].flatMap((p) => p.strips)
     const move = new Set([...done.views, ...strips.map((s) => (s instanceof Uint8Array ? s.buffer : s))])
     postMessage({ id, done }, { transfer: [...move] as Transferable[] })

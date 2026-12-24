@@ -16,6 +16,7 @@
 
 ## Done
 
+- [x] Light 3D versions of all 41 in place of the flat pictures
 - [x] Switching vehicles without late frames; vehicles come back after iOS clears the graphics memory
 - [x] Faster drawing with the same picture (the version before is under the git tag `before-speed`)
 - [x] Media tab: photos and videos for each vehicle, kept on the device

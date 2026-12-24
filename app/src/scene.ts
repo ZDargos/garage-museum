@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { Picture, Unpacked } from './unpack'
 
 export type Quality = 'high' | 'saver'
-export type VehicleAssets = { model: string; shadow: string; yaw?: number; dist?: number; aim?: number }
+export type VehicleAssets = { model: string; shadow: string; shadowSize?: number; yaw?: number; dist?: number; aim?: number }
 
 const base = import.meta.env.BASE_URL + 'showroom/'
 export const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -28,7 +28,7 @@ function unpack(v: VehicleAssets) {
   const full = (url: string) => new URL(url, location.href).href
   return new Promise<Unpacked>((resolve, reject) => {
     waiting.set(++calls, { resolve, reject })
-    worker.postMessage({ id: calls, model: full(v.model), shadow: full(v.shadow) })
+    worker.postMessage({ id: calls, model: full(v.model), shadow: full(v.shadow), shadowSize: v.shadowSize })
   })
 }
 
@@ -52,9 +52,20 @@ function empty(p: Picture) {
   return t
 }
 
+const BUDGET = 4 // megabytes for the graphics chip, or work that takes as long, per sixtieth of a second
 let line = Promise.resolve()
-/** Waits for a frame that nothing else is waiting for: whatever loads, each frame does one portion of it. */
-const turn = () => (line = line.then(() => new Promise((r) => requestAnimationFrame(() => r()))))
+let left = 0
+let refilled = 0
+/** Waits until a frame has room for this much work, whatever else is loading. */
+const pay = (cost: number) =>
+  (line = line.then(async () => {
+    if (left <= 0) {
+      const now = await new Promise(requestAnimationFrame)
+      left = BUDGET * Math.min(1, (now - refilled) / 16)
+      refilled = now
+    }
+    left -= cost
+  }))
 
 export const PROFILE = {
   high: { ratio: 2, mirror: 0.5, aniso: 8 },
@@ -123,7 +134,8 @@ function useLevels(mesh: THREE.Mesh) {
   const levels: number[] | undefined = geometry.userData.levels
   if (!levels) return
   const { center, radius } = geometry.boundingSphere!
-  const { above, below } = LEVELS
+  const { below } = LEVELS
+  const above = LEVELS.above.slice(0, levels.length - below.length) // the light version has only one
   const middle = new THREE.Vector3()
   mesh.onBeforeRender = (_renderer, _scene, camera) => {
     middle.copy(center).applyMatrix4(mesh.matrixWorld)
@@ -245,7 +257,7 @@ export class Showroom {
     this.backdrop.frustumCulled = false
     this.scene.add(this.backdrop)
     // iOS drops the GL context when the app is backgrounded for long. Three sends again what it still has;
-    // the reflections in the paint were drawn, and the vehicles' pictures are not kept.
+    // the reflections in the paint were drawn, and the vehicles are not kept.
     canvas.addEventListener('webglcontextrestored', () => {
       if (this.gone) return
       if (this.sky) this.reflect(this.sky)
@@ -259,7 +271,10 @@ export class Showroom {
   private shown?: VehicleAssets
   /** Brings the vehicles back after the graphics chip has lost them. */
   protected reload() {
-    if (this.shown) void this.show(this.shown, 0).catch(() => {})
+    if (!this.shown) return
+    this.clearCar()
+    this.floorUniforms.presence.value = 0
+    void this.show(this.shown, 0).catch(() => {})
   }
 
   protected gone = false // disposed while still loading: must not touch the canvas again, its successor may be using it
@@ -366,10 +381,10 @@ export class Showroom {
     await built
   }
 
-  /** Hands a vehicle to the graphics chip in small portions, one per frame, so that no frame runs late. */
+  /** Hands a vehicle to the graphics chip in small portions, a few per frame, so that no frame runs late. */
   protected async deliver(model: THREE.Object3D, more: THREE.Texture[], stale: () => boolean, hidden = false) {
     const { renderer } = this
-    const jobs: (() => void)[] = []
+    const jobs: [number, () => void][] = [] // cost in the units of BUDGET, and the work
     const built: Promise<void>[] = [] // shaders, made in the background
     const textures = new Set(more)
     const plain = new THREE.Scene()
@@ -377,9 +392,11 @@ export class Showroom {
       const { isMesh, geometry, material } = o as THREE.Mesh
       if (!isMesh) return
       for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value)
-      for (const target of [null, this.mirror]) jobs.push(() => built.push(this.prepare(o, target)))
+      for (const target of [null, this.mirror]) jobs.push([0.5, () => built.push(this.prepare(o, target))])
       // drawing a single triangle of it sends the whole shape
-      jobs.push(() => {
+      const shape = [geometry.index!, ...Object.values(geometry.attributes)]
+      const bytes = shape.reduce((n, a) => n + a.array.byteLength, 0)
+      jobs.push([0.2 + bytes / 2 ** 20, () => {
         const part = new THREE.Mesh(geometry, PLAIN)
         part.frustumCulled = false
         plain.clear().add(part)
@@ -388,23 +405,25 @@ export class Showroom {
         renderer.render(plain, this.camera)
         renderer.setRenderTarget(null)
         geometry.setDrawRange(0, Infinity)
-      })
+        // the chip has it now, and reload() fetches it again should the chip lose it
+        for (const a of shape) (a instanceof THREE.InterleavedBufferAttribute ? a.data : a).array = null!
+      }])
     })
     for (const t of textures) {
       const { width, height, rows, strips } = t.source.data as Picture
       const { generateMipmaps } = t
-      jobs.push(() => renderer.initTexture(t))
+      jobs.push([0.2, () => renderer.initTexture(t)])
       strips.forEach((s, i) =>
-        jobs.push(() => {
+        jobs.push([(width * rows * 4) / 2 ** 20, () => {
           const strip = s instanceof Uint8Array ? new THREE.DataTexture(s, width, Math.min(rows, height - i * rows)) : new THREE.Texture(s)
           t.generateMipmaps = generateMipmaps && i === strips.length - 1
           renderer.copyTextureToTexture(strip, t, null, new THREE.Vector2(0, i * rows))
-        }),
+        }]),
       )
-      jobs.push(() => (t.source.data = { width, height })) // the chip has them now
+      jobs.push([0, () => (t.source.data = { width, height })]) // the chip has them now
     }
-    for (const [i, job] of jobs.entries()) {
-      if (!hidden || i % 8 === 0) await turn()
+    for (const [cost, job] of jobs) {
+      await pay(hidden ? cost / 8 : cost)
       if (stale()) return
       job()
     }

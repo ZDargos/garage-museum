@@ -15,7 +15,7 @@ const OWNERSHIP = [
   ['status', 'Status'],
 ] as const
 
-const assets = (v: Vehicle) => ({ id: v.id, model: v.modelUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim })
+const assets = (v: Vehicle) => ({ model: v.modelUrl, light: v.lightUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim })
 
 const read = (key: string, fallback: string) => localStorage.getItem(key) ?? fallback
 

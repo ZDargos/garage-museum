@@ -1,11 +1,13 @@
 // Makes the models cheap to draw without a visible difference:
 //  1. drops triangles hidden from every place the camera can reach (above the floor, and below it for the reflection)
 //  2. stores coarser index lists over the same vertices, each within a known error in millimetres; scene.ts picks one by pixel size
+//  3. writes light.glb next to it: the same vehicle for a quick look, which the garages keep in memory for the whole collection
 // The halls keep every triangle; they are only cut into stretches, so that those out of view can be skipped.
-//   node scripts/slim.mjs [name ...]     (vehicle folders, night or warehouse; everything when none is named; models already done are skipped)
+//   node scripts/slim.mjs [name ...]     (vehicle folders, night or warehouse; everything when none is named; for models already done only light.glb is made)
 import { spawn } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +18,8 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 // millimetres of error (must match LEVELS in scene.ts), and how far a surface's direction may bend: only matt finishes hide much
 const ABOVE = [{ mm: 0 }, { mm: 1, gloss: 0.01, matt: 0.025 }]
 const BELOW = [{ mm: 3, gloss: 0.03, matt: 0.08 }]
+const LIGHT = [{ mm: 4, gloss: 0.04, matt: 0.3, light: true }, { mm: 8, gloss: 0.15, matt: 0.5, light: true }] // above and below, for light.glb: matt parts need no care at a quick look
+const sharp = createRequire(new URL('../node_modules/@gltf-transform/cli/package.json', import.meta.url))('sharp')
 const root = new URL('../src/vehicles/', import.meta.url)
 const HALLS = { night: '../public/night/hall.glb', warehouse: '../public/warehouse/hall.glb' }
 const names = process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(HALLS), ...readdirSync(root)]
@@ -283,7 +287,7 @@ function creases({ prim, weld }) {
 }
 
 /** Moves no surface by more than the given millimetres, and no shade or picture noticeably. */
-function coarser(p, idx, { mm, gloss, matt }) {
+function coarser(p, idx, { mm, gloss, matt, light }) {
   if (!idx.length || !mm) return idx
   const tol = p.gloss ? gloss : matt
   const err = mm / 1000
@@ -301,7 +305,7 @@ function coarser(p, idx, { mm, gloss, matt }) {
     at += size
   }
   const weights = attrs.flatMap(([, size, t]) => Array(size).fill(err / t))
-  return MeshoptSimplifier.simplifyWithAttributes(idx, p.pos, 3, data, stride, weights, p.lock, 0, err, ['ErrorAbsolute', 'Permissive'])[0]
+  return MeshoptSimplifier.simplifyWithAttributes(idx, p.pos, 3, data, stride, weights, light && !p.gloss ? null : p.lock, 0, err, ['ErrorAbsolute', 'Permissive', ...(light ? ['Prune'] : [])])[0]
 }
 
 /** The same triangles in an order the graphics chip's vertex cache likes. */
@@ -332,6 +336,44 @@ async function thin(doc, id) {
   return sums
 }
 
+function tidy(doc) {
+  const model = doc.getRoot()
+  for (const a of model.listAccessors()) if (a.listParents().every((x) => x === model)) a.dispose()
+  for (const n of model.listNodes()) if (n.getMesh() && !n.getMesh().listPrimitives().length) n.dispose()
+  for (const m of model.listMeshes()) if (!m.listPrimitives().length) m.dispose()
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER })
+}
+
+/** Writes light.glb from a finished model.glb: one list seen from above the floor, one from below, and pictures a quarter the size. */
+async function light(id) {
+  const doc = await io.read(fileURLToPath(new URL(`${id}/model.glb`, root)))
+  let [triangles, bytes] = [0, 0]
+  for (const p of read(doc)) {
+    const levels = p.prim.getExtras().levels
+    const lists = [p.idx.slice(0, levels[0]), p.idx.slice(-levels.at(-1) || p.idx.length)].map((l, i) => ordered(coarser(p, l, LIGHT[i])))
+    if (!lists.some((l) => l.length)) {
+      p.prim.dispose()
+      continue
+    }
+    compact(doc, p.prim, lists)
+    p.prim.setExtras({ levels: lists.map((l) => l.length) })
+    triangles += lists[0].length / 3
+    for (const a of [p.prim.getIndices(), ...p.prim.listAttributes()]) bytes += a.getArray().byteLength
+  }
+  for (const t of doc.getRoot().listTextures()) {
+    const [w, h] = t.getSize().map((v) => Math.max(Math.min(v, 64), v / 4))
+    t.setImage(await sharp(t.getImage()).resize(w, h).webp({ quality: 88 }).toBuffer()).setMimeType('image/webp')
+    bytes += (w * h * 4 * 4) / 3
+  }
+  tidy(doc)
+  const file = fileURLToPath(new URL(`${id}/light.glb`, root))
+  await io.write(file, doc)
+  const kb = readFileSync(file).length / 1024
+  console.log(id.padEnd(34), 'light:', triangles, 'triangles,', kb | 0, 'KB,', (bytes / 1024) | 0, 'KB in memory')
+  lights.push([triangles, kb, bytes / 1024])
+}
+
+const lights = []
 const sizes = [0, 0]
 for (const id of names) {
   const hall = HALLS[id]
@@ -340,23 +382,22 @@ for (const id of names) {
   const doc = await io.read(file)
   const model = doc.getRoot()
   if (model.getExtras().slim) {
-    console.log(id, 'already done')
+    if (!hall) await light(id)
     continue
   }
   model.setExtras({ slim: true })
   const count = () => model.listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + p.getIndices().getCount() / 3, 0)
   const full = count()
   const sums = hall ? (cut(doc), [count()]) : await thin(doc, id)
-  for (const a of model.listAccessors()) if (a.listParents().every((x) => x === model)) a.dispose()
-  for (const n of model.listNodes()) if (n.getMesh() && !n.getMesh().listPrimitives().length) n.dispose()
-  for (const m of model.listMeshes()) if (!m.listPrimitives().length) m.dispose()
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER })
+  tidy(doc)
   await io.write(file, doc)
   const after = readFileSync(file).length
   sizes[0] += before
   sizes[1] += after
   console.log(id.padEnd(34), full, '->', sums.map(Math.round).join(' '), `| ${(before / 1024) | 0} -> ${(after / 1024) | 0} KB`)
+  if (!hall) await light(id)
 }
+if (lights.length) console.log('light versions:', ...[0, 1, 2].map((k) => Math.round(lights.reduce((n, l) => n + l[k], 0) / (k ? 1024 : 1))), '(triangles, MB, MB in memory)')
 console.log((sizes[0] / 1e6).toFixed(1), '->', (sizes[1] / 1e6).toFixed(1), 'MB')
 await Promise.race([cmd('Browser.close'), new Promise((r) => setTimeout(r, 1000))])
 process.exit(0)
