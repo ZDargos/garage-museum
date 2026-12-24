@@ -10,7 +10,7 @@ export function Score({ trip, id, again, ranking, menu, back }: { trip: Trip; id
   const { play } = trip
   const [best, setBest] = useState(() => entry(play, id))
   const [done, setDone] = useState<Done | null>(null)
-  const [word, setWord] = useState<{ text: string; good: boolean; n: number } | null>(play === 'race' ? null : { text: 'Press gas when the lights turn green', good: true, n: 0 })
+  const [word, setWord] = useState<{ text: string; good: boolean; n: number } | null>(play === 'race' ? null : { text: 'Press gas when the light turns green', good: true, n: 0 })
   const big = useRef<HTMLElement>(null)
   const small = useRef<HTMLElement>(null)
   const tank = useRef<HTMLElement>(null)
@@ -112,7 +112,7 @@ export function Score({ trip, id, again, ranking, menu, back }: { trip: Trip; id
         )}
       </div>
       {word && !done && (
-        <p key={word.n} className={word.good ? 'word' : 'word bad'} role="status">
+        <p key={word.n} className={word.n ? (word.good ? 'word' : 'word bad') : 'word first'} role="status">
           <span>{word.text}</span>
         </p>
       )}

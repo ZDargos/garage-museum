@@ -35,7 +35,7 @@ The lap clock starts anew each time you cross the finish line. Only laps you dri
 - **Skybridge** (day): each gap is wider than the last, and the road falls away behind you. Blue pads push; landing straight fills the nitro.
 - **Loop rush** (dusk): loops, a corkscrew, a banked wall, a dive and a leap against the clock. Falling off sends you back to the last ring.
 
-All three start at the lights: press gas just as they turn green for a perfect start; hold it too early and the wheels spin. Nitro has its own button (Shift on a PC).
+All three start at the light, which goes red, yellow, green, with the camera standing back until then: press gas just as it turns green for a perfect start; hold it too early and the wheels spin. Nitro has its own button (Shift on a PC).
 
 Every game has a leaderboard of all 41 vehicles with best result and attempts. It is kept in the browser's storage on the device, like the photos, so each phone has its own.
 

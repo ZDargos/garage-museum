@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { machine } from '../src/driver.ts'
-import { course, Stunt } from '../src/stunt.ts'
+import { COUNT, course, lamp, Stunt } from '../src/stunt.ts'
 
 const DT = 1 / 120
 const quiet = process.argv.includes('--quiet')
@@ -97,6 +97,7 @@ assert(new Set(lines.map((x) => x[0].g.result.feet)).size > 25, 'the jump tells 
 assert(new Set(lines.map((x) => x[1].g.gaps)).size > 5, 'the bridge tells vehicles apart')
 
 // rules
+assert.deepEqual([-COUNT, -2.3, -1.1, 0].map(lamp), [-1, 0, 1, 2], 'red, yellow, green')
 const { m } = cars.find((c) => c.id.includes('camaro'))
 assert(play('jump', m, (g) => ({ ...pilot(g), gas: 1 })).seen.some((e) => e.kind === 'early'), 'holding the gas at red spins the wheels')
 assert(play('jump', m).seen.some((e) => e.kind === 'go' && e.perfect), 'a perfect start')

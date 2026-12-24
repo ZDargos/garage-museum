@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { bakedMap, gltf, PROFILE, type Quality } from './scene'
 import { CarShadow } from './shadow'
 import type { Machine } from './driver'
-import { BUS, FEET, GAPS, RAMP, type Course, type Game, type Stunt, type V3 } from './stunt'
+import { BUS, COUNT, FEET, GAPS, lamp, RAMP, type Course, type Game, type Stunt, type V3 } from './stunt'
 
 const base = import.meta.env.BASE_URL + 'sky/'
 const PI = Math.PI
@@ -441,11 +441,11 @@ export class Arena {
 
   /** The lamps that count down, on a gantry ahead of the start. */
   private start() {
-    const { p, t, u, l } = this.course.frame(this.course.start + 26)
+    const { p, t, u, l } = this.course.frame(this.course.start + 19)
     const g = new THREE.Group()
     g.matrixAutoUpdate = false
     g.matrix.makeBasis(new THREE.Vector3(...l), new THREE.Vector3(...u), new THREE.Vector3(...t)).setPosition(...p)
-    const half = this.course.half[Math.round(this.course.start + 26)]
+    const half = this.course.half[Math.round(this.course.start + 19)]
     const metal = this.keep(new THREE.MeshStandardMaterial({ color: 0x24272b, metalness: 0.6, roughness: 0.45 }))
     const box = (w: number, h: number, d: number, x: number, y: number) => {
       const m = new THREE.Mesh(this.keep(new THREE.BoxGeometry(w, h, d)), metal)
@@ -453,20 +453,38 @@ export class Arena {
       g.add(m)
     }
     for (const x of [-half + 0.1, half - 0.1]) box(0.4, 6.6, 0.4, x, 3.3)
-    box(half * 2 + 0.4, 1.15, 0.5, 0, 6.6)
-    const round = this.keep(new THREE.CircleGeometry(0.36, 28))
+    box(half * 2 + 0.4, 0.5, 0.4, 0, 6.4)
+    box(6.1, 2.1, 0.5, 0, 6.4)
+    const round = this.keep(new THREE.CircleGeometry(0.76, 40))
     for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(round, this.keep(new THREE.MeshBasicMaterial({ color: 0x140303, toneMapped: false })))
-      m.position.set((1 - i) * 1.25, 6.6, -0.27)
+      const m = new THREE.Mesh(round, this.keep(new THREE.MeshBasicMaterial({ toneMapped: false })))
+      m.position.set((1 - i) * 1.9, 6.4, -0.27)
       m.rotation.y = PI
       this.lights.push(m)
       g.add(m)
     }
+    const soft = this.keep(board(128, 128, (c) => {
+      const fade = c.createRadialGradient(64, 64, 14, 64, 64, 64)
+      fade.addColorStop(0, 'rgba(255,255,255,0.75)')
+      fade.addColorStop(0.4, 'rgba(255,255,255,0.2)')
+      fade.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = fade
+      c.fillRect(0, 0, 128, 128)
+    }))
+    this.glow = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(5.6, 5.6)), this.keep(new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })))
+    this.glow.rotation.y = PI
+    g.add(this.glow)
     this.scene.add(g)
   }
-  /** Seconds until the start, negative before it. */
+  private glow!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  /** Seconds until the start, negative before it: red, yellow, green. */
   private countdown(clock: number) {
-    this.lights.forEach((m, i) => m.material.color.set(clock >= 0 ? 0x2bff5a : clock > -3 + i ? 0xff1c0c : 0x180404))
+    const lit = lamp(clock)
+    this.lights.forEach((m, i) => m.material.color.set((i === lit ? [0xff1c0c, 0xffc400, 0x2bff5a] : [0x2b0705, 0x2a2004, 0x05260d])[i]))
+    this.glow.visible = lit >= 0
+    if (lit < 0) return
+    this.glow.material.color.copy(this.lights[lit].material.color)
+    this.glow.position.set((1 - lit) * 1.9, 6.4, -0.3)
   }
 
   private sign(text: string, small: string, w: number, h: number, colour: string) {
@@ -612,17 +630,18 @@ export class Arena {
     if (!over) dir.lerp(want, clock < -3 ? 1 : 1 - Math.exp(-dt * (game === 'loop' ? 9 : 6))).normalize()
     up.lerp(game === 'loop' && !flying && state !== 'wreck' ? new THREE.Vector3(...u) : new THREE.Vector3(0, 1, 0), clock < -3 ? 1 : 1 - Math.exp(-dt * 7)).normalize()
 
-    const e = THREE.MathUtils.smootherstep((clock + 3.2) / 2.6, 0, 1)
+    const e = THREE.MathUtils.smootherstep((clock + COUNT) / 1.6, 0, 1)
+    const wait = 1 - THREE.MathUtils.smootherstep(clock / 1.6, 0, 1) // it stands further back until the start, so that the lights are in the picture
     const fast = Math.min(1, Math.abs(stunt.speed) / 90)
     const jumping = game === 'jump' && (flying || over)
     this.aside += ((jumping ? 0.62 : 0) - this.aside) * (1 - Math.exp(-dt * 1.6)) + (over ? dt * 0.12 : 0)
     this.back += ((jumping ? 5.5 : 0) - this.back) * (1 - Math.exp(-dt * 1.8))
-    const near = THREE.MathUtils.lerp(26, (machine.bike ? 4.5 : machine.base > 3 ? 8.3 : 6.8) + 0.9 * fast + this.back, e)
-    const yaw = this.aside + 2.6 * (1 - e)
-    const pitch = THREE.MathUtils.lerp(0.42, jumping ? 0.13 : 0.19, e)
+    const near = THREE.MathUtils.lerp(26, (machine.bike ? 4.5 : machine.base > 3 ? 8.3 : 6.8) + 0.9 * fast + this.back + 6 * wait, e)
+    const yaw = this.aside + 1.7 * (1 - e)
+    const pitch = THREE.MathUtils.lerp(0.42, (jumping ? 0.13 : 0.19) - 0.15 * wait, e)
     const ahead = dir.clone().addScaledVector(up, -dir.dot(up)).normalize()
     const left = new THREE.Vector3().crossVectors(up, ahead)
-    const aim = new THREE.Vector3(...stunt.p).addScaledVector(up, machine.bike ? 0.85 : 0.8).addScaledVector(ahead, 0.8 * e)
+    const aim = new THREE.Vector3(...stunt.p).addScaledVector(up, (machine.bike ? 0.85 : 0.8) + 2 * wait * e).addScaledVector(ahead, 0.8 * e)
     this.shake *= Math.exp(-dt * 5)
     const quiver = this.shake * 0.12 + stunt.boost * 0.012 + fast * fast * 0.007
     camera.position.copy(aim)

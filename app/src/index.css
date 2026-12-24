@@ -887,6 +887,11 @@ canvas:focus-visible {
   display: block;
   transform: skewX(10deg);
 }
+/* below the start lights */
+.word.first {
+  top: calc(140px + var(--t));
+  left: 50%;
+}
 .word.bad {
   background: var(--signal);
   color: var(--chalk);

@@ -4,7 +4,7 @@ import type { Play } from './records'
 import type { Showroom } from './scene'
 import { SHADOW } from './shadow'
 import { Arena, Flames } from './sky'
-import { course, Stunt, type Course, type Event, type Pilot, type V3 } from './stunt'
+import { course, lamp, Stunt, type Course, type Event, type Pilot, type V3 } from './stunt'
 import { Track } from './track'
 
 /** Where the wheels and lamps are; scripts/spots.mjs finds them. */
@@ -17,7 +17,7 @@ export type Setup = { row: number; lines: { feet: number; name: string; colour: 
 
 const STILL = /^(paint|glass|privacy|tint|lens|body|fairing|shell|plate|letters|seat|saddle|dash|screen|headliner|carpet|cloth|interior|reflector|lamps|zx10r)/i
 const ZOOM = 5.2 // seconds the camera takes to come down
-const LIGHTS = 1.6 // seconds after which the red lights begin, 0.6 apart
+const GREEN = 5.1 // seconds from the first picture of the track to the green light
 
 /** Turns wheels, steers and leans the body, all in the vertex shader; the vehicles come as merged shapes. */
 function rolling(mesh: THREE.Mesh, spots: Spots, u: Record<string, THREE.IUniform>, root: THREE.Object3D, bike: boolean) {
@@ -379,9 +379,8 @@ export class Trip {
     const [track, driver] = [this.track!, this.driver!]
     const { renderer, size } = this.room.stage
     this.zoom += dt
-    const red = Math.min(5, Math.floor((this.zoom - LIGHTS) / 0.6) + 1)
-    const go = this.zoom > LIGHTS + 5 * 0.6 + 0.5
-    track.setLights(go ? 0 : Math.max(0, red))
+    const go = this.zoom > GREEN
+    track.setLights(lamp(this.zoom - GREEN))
     const input = !go && this.auto ? { steer: 0, gas: 0, brake: 0 } : this.auto ? driver.auto() : this.input
     // small steps, so that a late frame does not change the driving
     for (let left = dt; left > 1e-6; left -= 1 / 120) {
@@ -511,13 +510,14 @@ export class Trip {
     this.lag += off * (1 - Math.exp(-dt * 4.2))
     const fast = Math.min(1, Math.abs(driver.speed) / 60)
     const long = machine.base > 3 ? 1.22 : 1
-    const near = (machine.bike ? 4.6 : 7 * long) + 0.9 * fast
+    const wait = 1 - THREE.MathUtils.smootherstep((this.zoom - GREEN) / 1.6, 0, 1) // further back until the start, so that the lights are in the picture
+    const near = (machine.bike ? 4.6 : 7 * long) + 0.9 * fast + 5 * wait
     const t = Math.min(1, this.zoom / ZOOM)
     const e = 1 - (1 - t) ** 3 * (1 + 3 * t * 0.35)
     const dist = Math.exp(THREE.MathUtils.lerp(Math.log(210), Math.log(near), e))
-    const pitch = THREE.MathUtils.lerp(0.62, machine.bike ? 0.16 : 0.145, e ** 1.4)
+    const pitch = THREE.MathUtils.lerp(0.62, (machine.bike ? 0.16 : 0.145) - 0.1 * wait, e ** 1.4)
     const yaw = this.lag + Math.PI + 1.9 * (1 - e) ** 1.3
-    const aim = new THREE.Vector3(driver.x, driver.y + (machine.bike ? 0.85 : 0.78 * long), driver.z)
+    const aim = new THREE.Vector3(driver.x, driver.y + (machine.bike ? 0.85 : 0.78 * long) + 1.6 * wait * e, driver.z)
     aim.x += Math.sin(driver.heading) * 0.8 * e
     aim.z += Math.cos(driver.heading) * 0.8 * e
     this.shake = Math.max(this.shake * Math.exp(-dt * 5), driver.bump, driver.rough ? 0.12 * fast : 0)

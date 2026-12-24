@@ -35,7 +35,7 @@ export class Track {
   layout!: Layout
   sun = new THREE.Vector3()
   private lamp = new THREE.DirectionalLight(SUNLIGHT, SUN)
-  private red: THREE.Mesh[] = []
+  private lamps: THREE.Mesh[] = []
   private bright?: { data: Uint8ClampedArray; w: number; h: number }
   shadow: CarShadow
   private uniforms = { sun: { value: this.sun }, tLight: { value: null as THREE.Texture | null }, tGround: { value: null as THREE.Texture | null }, tGrass: { value: null as THREE.Texture | null }, tGravel: { value: null as THREE.Texture | null }, tAsphalt: { value: null as THREE.Texture | null }, tBumps: { value: null as THREE.Texture | null }, tRace: { value: null as THREE.Texture | null }, lap: { value: 1 } }
@@ -309,7 +309,7 @@ export class Track {
     return m
   }
 
-  /** The five red lights under the gantry; it stands 12 m beyond the start line, see blender/track.py. */
+  /** The five start lights under the gantry; it stands 12 m beyond the start line, see blender/track.py. */
   private startLights() {
     const i = Math.round((12 / this.layout.length) * this.layout.line.length)
     const [x, y, z] = this.layout.line[i]
@@ -318,18 +318,21 @@ export class Track {
     const g = new THREE.Group()
     g.position.set(x, z + 5.75, -y)
     g.rotation.y = heading
+    const back = new THREE.Mesh(new THREE.BoxGeometry(8, 1.6, 0.14), new THREE.MeshBasicMaterial({ color: 0x0b0c0d }))
+    back.position.set(0, -0.3, -0.84)
+    g.add(back)
     for (let k = 0; k < 5; k++) {
-      const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), new THREE.MeshBasicMaterial({ color: 0x120202, toneMapped: false }))
-      lamp.position.set((k - 2) * -0.98, 0, -0.78)
+      const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: 0x120202, toneMapped: false }))
+      lamp.position.set((k - 2) * -1.5, -0.3, -0.92)
       lamp.rotation.y = Math.PI
-      this.red.push(lamp)
+      this.lamps.push(lamp)
       g.add(lamp)
     }
     this.scene.add(g)
   }
-  /** Lights that many of them. */
-  setLights(n: number) {
-    this.red.forEach((m, i) => (m.material as THREE.MeshBasicMaterial).color.set(i < n ? 0xff1408 : 0x120202))
+  /** Red, yellow, green; -1 for none. */
+  setLights(lit: number) {
+    for (const m of this.lamps) (m.material as THREE.MeshBasicMaterial).color.set([0xff1408, 0xffc400, 0x2bff5a][lit] ?? 0x120202)
   }
 
   /** Sun and shade for a vehicle that stands there. */

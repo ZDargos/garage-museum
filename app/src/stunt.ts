@@ -262,7 +262,9 @@ export type Event =
 /** feet and points in the jump, feet and gaps on the bridge, seconds in the loops */
 export type Result = { valid: boolean; score: number; feet?: number; buses?: number; reach?: number; flips?: number; gaps?: number; why?: 'wreck' | 'fell' | 'short' }
 
-const COUNT = 3.2 // seconds of red lights
+export const COUNT = 3.6 // seconds before the green light
+/** Which lamp is lit that many seconds after the green light: 0 red, 1 yellow, 2 green, none at first. */
+export const lamp = (clock: number) => (clock >= 0 ? 2 : clock >= -1.2 ? 1 : clock >= -2.4 ? 0 : -1)
 const TANK = 3 // seconds of nitro
 
 /** One vehicle on one course, from the lights to the result. */
