@@ -43,5 +43,5 @@ def build(root, mat):
 
 def MOVES(car, mat):
     car.take("lamps", [p for p in car.all if p["o"].name.startswith("lamp_")], (0, -1.545, 0.655), "x", -0.7)
-    doors(car, mat)
+    doors(car, mat, framed=False, never=lambda p, name: p["o"].name.startswith(("Seatbelt", "Pillar")))
     lid(car, mat, "trunk", (-0.66, 1.52, 0.70), (0.66, 2.06, 1.00), (0.85, 1.57), 0.9, floor=0.40, only="Trunk1")

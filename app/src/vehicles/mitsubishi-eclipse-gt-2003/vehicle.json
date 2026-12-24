@@ -5,6 +5,7 @@
   "model": "Eclipse GT",
   "category": "Sport coupe",
   "drive": "FWD",
+  "opens": "doors",
   "specs": [
     { "label": "Power", "value": "200 hp", "amount": 0.4 },
     { "label": "Torque", "value": "205 lb-ft", "amount": 0.41 },

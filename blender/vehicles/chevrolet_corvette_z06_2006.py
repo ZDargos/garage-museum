@@ -33,4 +33,6 @@ def build(root, mat):
     return out
 
 
-MOVES = doors
+
+def MOVES(car, mat):
+    doors(car, mat, framed=False)

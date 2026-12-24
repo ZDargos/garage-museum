@@ -4,12 +4,14 @@ import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, housings, lining, load, moved, place, recolour, rims, wheels
 from meshkit import join
 from skin import bent, box, pipe, ring, toyota, worn
+from moving import doors
 
 PAINT = ((0.36, 0.37, 0.38), 0.80, 0.30)
 LOOK = {"CarPaint": "paint", "Headlights": "lens_clear", "TailLights": "lens_red", "Plastic": "trim", "underCar": "dark",
         "HeadlightInside": "reflector", "Rubber": "trim", "BrushedMetal": "alloy", "Glass": "glass", "Mirror": "chrome",
         "BlackGlass": "tint", "WheelMat": "alloy"}
 WB, TYRE_R = 2.601, 0.318
+SEAM = [(-0.76, 0.86), (-0.815, 0.66), (-0.82, 0.46), (-0.765, 0.25), (-0.4, 0.253), (0.30, 0.272), (0.445, 0.278), (0.50, 0.46), (0.53, 0.66), (0.51, 0.925)]     # the door's edge
 
 
 def build(root, mat):
@@ -30,8 +32,7 @@ def build(root, mat):
     add("wells", "dark", housings((-WB / 2, WB / 2), 3.6 * k, axle * 1.12, axle))
     skin = worn(out)
     for side in ("left", "right"):
-        add("door" + side, "dark", skin.line(side, bent([(-0.76, 0.86), (-0.815, 0.66), (-0.82, 0.46), (-0.765, 0.25), (-0.4, 0.253), (0.30, 0.272), (0.445, 0.278),
-                                                         (0.50, 0.46), (0.53, 0.66), (0.51, 0.925)], 2)))
+        add("door" + side, "dark", skin.line(side, bent(SEAM, 2)))
         add("marker" + side, "lens_amber", skin.patch(side, box(-1.80, 0.470, -1.70, 0.497, 0.010)))
         add("markerrear" + side, "lens_red", skin.patch(side, box(1.80, 0.470, 1.90, 0.497, 0.010)))
     add("fuel", "dark", skin.line("left", box(0.825, 0.632, 1.002, 0.785, 0.022), closed=True))
@@ -48,3 +49,7 @@ def build(root, mat):
     add("tip", "chrome", tip)
     add("tiphole", "dark", hole)
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat, shapes=[[*bent(SEAM, 2), (0.465, 0.965), (0.410, 1.205), (0.375, 1.228), (0.15, 1.235), (-0.10, 1.178), (-0.35, 1.083), (-0.55, 0.972), (-0.64, 0.927)]], cut={"lining": 0.15, **{p["o"].name: 0.3 for p in car.all if p["o"].name.startswith("Rubber")}})

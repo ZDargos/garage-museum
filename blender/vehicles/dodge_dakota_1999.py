@@ -5,6 +5,7 @@ from convert import adder, load, place
 from meshkit import Soup
 from skin import box, ring, worn
 from vehicles.dodge_ram_1500_2001 import LOOK, SKIP, WHEELS, cast_wheels
+from moving import doors
 
 PAINT = ((0.006, 0.060, 0.030), 0.45, 0.28)
 WB = 3.327
@@ -46,3 +47,8 @@ def build(root, mat):
     add("dodge", "steel", skin.text("rear", "DODGE", (0.33, 0.840), 0.36, font="ariblk", lift=0.003))
     skin.plate(add, "DAKOTA", "rear", (0, 0.560))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat, shapes=[[(-1.13, 1.075), (-1.1925, 1.0625), (-1.2125, 1.0), (-1.22, 0.85), (-1.2125, 0.70), (-1.1925, 0.5625), (-1.155, 0.452), (-0.1875, 0.455), (-0.10, 0.4875), (-0.0675, 0.5625),
+                             (-0.05, 0.825), (-0.045, 1.1125), (-0.0625, 1.45), (-0.08, 1.555), (-0.625, 1.545), (-0.72, 1.50), (-0.87, 1.345), (-1.06, 1.135)]], cut={"interior90": 0.20})

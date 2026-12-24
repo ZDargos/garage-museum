@@ -5,6 +5,7 @@
   "model": "Mustang SVT Cobra",
   "category": "Muscle car",
   "drive": "RWD",
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",

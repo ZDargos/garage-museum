@@ -55,6 +55,6 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
+    doors(car, mat, framed=False)
     floor(car, mat, -0.95, 1.20, 0.72, 0.26)
-    lid(car, mat, "trunk", (-0.80, 1.72, 0.70), (0.80, 2.42, 1.24), (1.12, 1.79), 1.0, floor=0.42)
+    lid(car, mat, "trunk", (-0.80, 1.72, 0.70), (0.80, 2.42, 1.24), (1.12, 1.79), 1.0, floor=0.42, never=lambda p: p["o"].name.startswith("rylgto_rev"))

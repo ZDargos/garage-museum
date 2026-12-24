@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Layout } from './driver'
 import { bakedMap, gltf, PROFILE, type Quality } from './scene'
+import { CarShadow } from './shadow'
 
 const base = import.meta.env.BASE_URL + 'track/'
 const BOX = { x: -520, z: -320, w: 1040, h: 640 } // what the pictures from above cover; must match blender/track.py
@@ -35,36 +36,18 @@ export class Track {
   private lamp = new THREE.DirectionalLight(SUNLIGHT, SUN)
   private red: THREE.Mesh[] = []
   private bright?: { data: Uint8ClampedArray; w: number; h: number }
-  private shadow = new THREE.WebGLRenderTarget(512, 512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 })
-  private shadowCam = new THREE.Camera()
-  private shade: THREE.Mesh
-  private flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+  shadow: CarShadow
   private uniforms = { sun: { value: this.sun }, tLight: { value: null as THREE.Texture | null }, tGround: { value: null as THREE.Texture | null }, tGrass: { value: null as THREE.Texture | null }, tGravel: { value: null as THREE.Texture | null }, tAsphalt: { value: null as THREE.Texture | null }, tBumps: { value: null as THREE.Texture | null }, tRace: { value: null as THREE.Texture | null }, lap: { value: 1 } }
 
   constructor() {
-    this.shade = new THREE.Mesh(
-      new THREE.PlaneGeometry(2 * SHADE, 2 * SHADE).rotateX(-Math.PI / 2),
-      new THREE.ShaderMaterial({
-        uniforms: { ...this.uniforms, tShade: { value: this.shadow.texture } },
-        vertexShader: `varying vec2 vUv; varying vec3 vWorld; void main() { vUv = vec2(uv.x, 1.0 - uv.y); ${WORLD} }`,
-        fragmentShader: `uniform sampler2D tShade, tLight; varying vec2 vUv; varying vec3 vWorld;
-          void main() {
-            float soft = 1.0 + 1.6 * smoothstep(0.1, 0.8, length(vUv - 0.5) * 2.0);
-            float s = 0.0;
-            for (int i = 0; i < 4; i++) s += textureLod(tShade, vUv + (vec2(i & 1, i >> 1) - 0.5) * 0.0035 * soft, soft).r;
-            vec3 l = texture2D(tLight, vec2((vWorld.x - ${BOX.x}.0) / ${BOX.w}.0, (vWorld.z - ${BOX.z}.0) / ${BOX.h}.0)).rgb; l *= l * ${LIGHT}.0;
-            // in the sun, the shadow leaves only what the sky gives; where it is shady already it changes nothing
-            float lit = smoothstep(0.3, 0.62, l.r);
-            gl_FragColor = vec4(mix(vec3(1.0), vec3(0.30, 0.38, 0.52), s * 0.25 * lit), 1.0);
-          }`,
-        blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40,
-      }),
+    this.shadow = new CarShadow(
+      this.sun,
+      new THREE.Color(0.3, 0.38, 0.52), // it leaves only what the sky gives; where it is shady already it changes nothing
+      { tLight: this.uniforms.tLight },
+      `vec3 l = texture2D(tLight, vec2((vWorld.x - ${BOX.x}.0) / ${BOX.w}.0, (vWorld.z - ${BOX.z}.0) / ${BOX.h}.0)).rgb;
+       float lit = smoothstep(0.3, 0.62, l.r * l.r * ${LIGHT}.0);`,
+      'uniform sampler2D tLight;',
     )
-    this.shade.position.y = 0.02
-    this.shade.renderOrder = 1
-    this.shadowCam.matrixWorldAutoUpdate = false
-    this.shadowCam.layers.set(SHADOW)
-    this.shadowCam.userData.pixel = 9 // its coarsest shape will do
   }
 
   /** Fetches everything and builds the shaders, so that the first picture is not late. */
@@ -106,7 +89,7 @@ export class Track {
       if (o.name.startsWith('fence')) o.renderOrder = 3
       this.scene.add(o)
     }
-    this.scene.add(this.trees(forest.trees, trees, leaves), this.dome(sky), this.shade, this.lamp, this.lamp.target)
+    this.scene.add(this.trees(forest.trees, trees, leaves), this.dome(sky), this.shadow.mesh, this.lamp, this.lamp.target)
     this.startLights()
 
     // what the paint reflects: the sky above, the track below
@@ -347,37 +330,12 @@ export class Track {
     this.red.forEach((m, i) => (m.material as THREE.MeshBasicMaterial).color.set(i < n ? 0xff1408 : 0x120202))
   }
 
-  /** Sun, shade and shadow for a vehicle that stands there; call it before drawing. */
-  follow(renderer: THREE.WebGLRenderer, car: THREE.Object3D, sunlit: number) {
+  /** Sun and shade for a vehicle that stands there. */
+  follow(at: THREE.Vector3, sunlit: number) {
     this.lamp.intensity = SUN * sunlit
     this.scene.environmentIntensity = 0.8 + 0.3 * sunlit
-    this.lamp.target.position.copy(car.position)
-    this.lamp.position.copy(car.position).addScaledVector(this.sun, 20)
-    this.shade.position.copy(car.position)
-    this.shade.quaternion.copy(car.quaternion)
-    this.shade.translateY(0.02)
-    this.shade.visible = false
-    car.updateMatrixWorld()
-    // flattens the vehicle onto the ground, away from the sun, as seen from above
-    const l = this.sun.clone().applyQuaternion(car.quaternion.clone().invert())
-    const k = 1 / SHADE
-    this.shadowCam.projectionMatrix.set(k, (-l.x / l.y) * k, 0, 0, 0, (-l.z / l.y) * k, k, 0, 0, 0, 0, 0, 0, 0, 0, 1)
-    this.shadowCam.projectionMatrixInverse.identity()
-    this.shadowCam.matrixWorld.copy(car.matrixWorld)
-    this.shadowCam.matrixWorldInverse.copy(car.matrixWorld).invert()
-    const { scene } = this
-    const { overrideMaterial, background } = scene
-    scene.overrideMaterial = this.flat
-    const mapping = renderer.toneMapping
-    renderer.toneMapping = THREE.NoToneMapping
-    renderer.setRenderTarget(this.shadow)
-    renderer.setClearColor(0x000000, 1)
-    renderer.clear()
-    renderer.render(scene, this.shadowCam)
-    renderer.setRenderTarget(null)
-    renderer.toneMapping = mapping
-    Object.assign(scene, { overrideMaterial, background })
-    this.shade.visible = true
+    this.lamp.target.position.copy(at)
+    this.lamp.position.copy(at).addScaledVector(this.sun, 20)
   }
 
   dispose() {
@@ -390,9 +348,5 @@ export class Track {
     })
     this.scene.environment?.dispose()
     this.shadow.dispose()
-    this.flat.dispose()
   }
 }
-
-export const SHADOW = 5 // the layer of what throws the vehicle's shadow
-const SHADE = 9 // metres that shadow may reach

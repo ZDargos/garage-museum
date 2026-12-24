@@ -4,6 +4,7 @@ import numpy as np
 from convert import adder, ready, recolour
 from meshkit import Soup
 from skin import box, evened, pony, ring, worn
+from moving import doors
 
 PAINT = ((0.008, 0.020, 0.105), 0.55, 0.28)
 LOOK = {"Body": "paint", "Body_carbone": "trim", "Interior": "dash", "Interior_metal": "alloy", "Jante": "alloy", "Chrome": "chrome",
@@ -41,3 +42,7 @@ def build(root, mat):
         add("five" + side, "chrome", skin.text(side, "5.0", (-0.86, 0.690), 0.090, lift=0.005))
     skin.plate(add, "GT 2012", "rear", (0, 0.628), (0.29, 0.145))
     return out + more
+
+
+def MOVES(car, mat):
+    doors(car, mat, framed=False, shapes=[[(-0.625, 0.972), (-0.625, 0.725), (-0.61, 0.50), (-0.55, 0.300), (0.5625, 0.3125), (0.6375, 0.50), (0.695, 0.70), (0.720, 0.875), (0.7125, 1.015)]])

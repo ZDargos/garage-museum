@@ -4,6 +4,7 @@ import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, housings, lining, load, moved, place, recolour, rims, rounder, wheels, wing
 from meshkit import Soup, join, panel, rounded
 from skin import bent, box, ring, worn
+from moving import doors
 
 PAINT = ((0.006, 0.045, 0.26), 0.45, 0.28)
 PAINT_SHADE = 0.72
@@ -13,6 +14,7 @@ LOOK = {3: "paint", 4: "reflector", 5: "dark", 6: "steel", 7: "lens_red", 8: "le
 WB, TYRE_R = 2.624, 0.318
 BOWTIE = np.array([(-1, -.3), (-.38, -.3), (-.46, -.62), (.30, -.62), (.38, -.3), (.86, -.3), (1, .3), (.38, .3), (.46, .62),
                    (-.30, .62), (-.38, .3), (-.86, .3)])
+SEAM = [(-0.80, 0.965), (-0.860, 0.86), (-0.880, 0.60), (-0.865, 0.355), (-0.80, 0.340), (0.44, 0.340), (0.505, 0.37), (0.535, 0.60), (0.550, 0.85), (0.548, 1.035)]     # the door's edge
 
 
 def surface(P):
@@ -60,8 +62,7 @@ def build(root, mat):
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.80, TYRE_R * 1.1, TYRE_R))
     skin = worn(out)
     for side in ("left", "right"):
-        add("door" + side, "dark", skin.line(side, bent([(-0.80, 0.965), (-0.860, 0.86), (-0.880, 0.60), (-0.865, 0.355), (-0.80, 0.340), (0.44, 0.340), (0.505, 0.37),
-                                                         (0.535, 0.60), (0.550, 0.85), (0.548, 1.035)], 2)))
+        add("door" + side, "dark", skin.line(side, bent(SEAM, 2)))
         add("badge" + side, "chrome", skin.text(side, "SS", (-0.735, 0.520), 0.085, lift=0.003))
         add("super" + side, "chrome", skin.text(side, "SUPERCHARGED", (-0.735, 0.478), 0.115, font="arialbd", lift=0.003))
     add("hood", "dark", *[skin.line("top", bent([(sx * 0.715, -1.12), (sx * 0.705, -1.45), (sx * 0.640, -1.74), (sx * 0.49, -1.98), (sx * 0.41, -2.10)], 2)) for sx in (1, -1)])
@@ -72,3 +73,7 @@ def build(root, mat):
     for sx in (1, -1):
         add(f"rings{sx}", "steel", skin.line("rear", ring(sx * 0.622, 0.908, 0.050), 0.005, True))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat, shapes=[[*bent(SEAM, 2), (0.566, 1.350), (0.50, 1.380), (0.15, 1.405), (-0.15, 1.3625), (-0.35, 1.2875), (-0.56, 1.170), (-0.775, 1.0125)]], cut={"lining": 0.15})

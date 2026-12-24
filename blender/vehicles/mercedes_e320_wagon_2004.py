@@ -48,6 +48,6 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat, low=0.22)
-    lid(car, mat, "tailgate", (-0.72, 1.84, 0.44), (0.72, 2.60, 1.37), (1.35, 1.97), 1.35, (0, -1, 0), back="paint")
+    doors(car, mat, low=0.22, thick=0.25)
+    lid(car, mat, "tailgate", (-0.72, 1.84, 0.44), (0.72, 2.60, 1.37), (1.35, 1.97), 1.35, (0, -1, 0), back=None, also=lambda p: p["o"].name.startswith("s211_black-material.001"))
     lid(car, mat, "hood", (-0.78, -2.14, 0.62), (0.78, -0.73, 1.03), (0.92, -0.80), -0.95, (0, 0, -1), back="paint", thick=0.03, sill=0.012)

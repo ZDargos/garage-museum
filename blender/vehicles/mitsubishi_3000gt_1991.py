@@ -122,5 +122,5 @@ def build(root, mat, paint=RED):
 def MOVES(car, mat):
     for p in [p for p in car.all if p["look"].name == "glass" and p["lo"][1] < -0.6 and p["hi"][1] > 0.8 and p["hi"][0] * p["lo"][0] > 0]:
         car.cut(p, lambda P: P[:, 1] - 0.655)          # the door's window and the one behind it are one pane
-    doors(car, mat)
+    doors(car, mat, framed=False)
     lamps(car, mat, [p for p in car.all if p["look"].name == "body" and p["lo"][1] > -2.02 and p["hi"][1] < -1.70 and p["lo"][2] > 0.6 and p["hi"][0] - p["lo"][0] < 0.35 and p["hi"][1] - p["lo"][1] > 0.2], 0.62)

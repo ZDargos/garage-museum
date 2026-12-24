@@ -27,5 +27,5 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
+    doors(car, mat, framed=False, cut={"rUMPF.005_Plastik_0": 0.2})
     floor(car, mat, -0.92, 1.30, 0.78)

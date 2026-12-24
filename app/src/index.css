@@ -453,9 +453,6 @@ canvas:focus-visible {
   }
 }
 .controls button {
-  min-height: 44px;
-  background: rgb(14 15 16 / 0.62);
-  font-weight: 650;
   touch-action: none;
 }
 .heads {
@@ -466,81 +463,118 @@ canvas:focus-visible {
   display: flex;
   justify-content: space-between;
 }
-.heads button {
-  padding: 0 16px;
+/* a dashboard switch: dark rubber in a bright metal ring */
+.knob {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background: linear-gradient(#33373a, #131516) padding-box, linear-gradient(160deg, #f4f5f5, #6d7276 45%, #c9cccd) border-box;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.45);
+  font-weight: 650;
+  white-space: nowrap;
 }
-.heads [aria-pressed='true'] {
-  background: var(--chalk);
-  color: #111;
+.knob:active {
+  background: linear-gradient(#131516, #2a2d2f) padding-box, linear-gradient(160deg, #6d7276, #f4f5f5) border-box;
 }
-.speed {
-  position: absolute;
-  bottom: calc(150px + var(--b));
-  right: calc(var(--r) + 10px);
-  font: 600 20px/1 var(--display);
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
-  pointer-events: none;
+.knob svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
-.speed span {
-  display: inline-block;
-  min-width: 1.6em;
-  text-align: right;
-  font-size: 62px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+.knob i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #3a1512;
+  box-shadow: inset 0 0 0 1.5px #000;
+}
+.knob[aria-pressed='true'] i {
+  background: #ff4c3b;
+  box-shadow: 0 0 10px 2px rgb(255 76 59 / 0.75);
 }
 .steer {
   position: absolute;
   left: 0;
   bottom: 0;
   width: 42%;
-  height: 62%;
+  height: 66%;
   touch-action: none;
 }
-.steer .track {
+.helm {
   position: absolute;
-  left: calc(var(--l) + 14px);
-  bottom: calc(44px + var(--b));
-  width: 188px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  background: rgb(14 15 16 / 0.5);
+  left: calc(var(--l) + 10px);
+  bottom: calc(14px + var(--b));
+  width: 158px;
+  transform-origin: 50% 51%;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.5));
 }
-.steer i {
-  width: 60px;
-  height: 60px;
-  background: var(--chalk);
+.helm.bars {
+  width: 204px;
+  transform-origin: 50% 48%;
 }
-.steer > span {
+.helm svg {
+  display: block;
+}
+.dial {
   position: absolute;
-  left: calc(var(--l) + 14px);
-  bottom: calc(16px + var(--b));
-  width: 188px;
-  text-align: center;
-  text-shadow: 0 1px 4px #000;
+  right: calc(var(--r) + 118px);
+  bottom: calc(104px + var(--b));
+  width: 118px;
+  pointer-events: none;
+}
+.dial text {
+  font: 800 46px/1 var(--display);
+  fill: var(--chalk);
+  font-variant-numeric: tabular-nums;
+}
+.dial .unit {
+  font: 600 15px/1 var(--text);
+  fill: var(--steel);
 }
 .pedals {
   position: absolute;
-  right: calc(var(--r) + 8px);
-  bottom: calc(16px + var(--b));
+  right: calc(var(--r) + 4px);
+  bottom: calc(12px + var(--b));
   display: flex;
   align-items: flex-end;
-  gap: 14px;
+  gap: 16px;
 }
-.controls .pedal {
-  width: 84px;
-  height: 84px;
-  font-size: 18px;
+.pedal {
+  position: relative;
+  width: 100px;
+  transform-origin: 50% 100%;
+  transition: transform 0.09s, filter 0.09s;
+  filter: drop-shadow(0 7px 7px rgb(0 0 0 / 0.5));
 }
-.controls .pedal.gas {
-  height: 124px;
+.pedal.brake {
+  width: 112px;
 }
-.controls .pedal:active {
-  background: var(--chalk);
-  color: #111;
+/* the easy-to-miss spot between and around them still counts */
+.pedal::after {
+  content: '';
+  position: absolute;
+  inset: -14px -8px -12px;
 }
-
+.pedal svg {
+  display: block;
+}
+.pedal span {
+  position: absolute;
+  inset: auto 0 13%;
+  text-align: center;
+  color: #111314;
+  font: 800 25px/1 var(--display);
+}
+.pedal[data-held] {
+  transform: perspective(260px) rotateX(-22deg) scale(0.97);
+  filter: brightness(0.78) drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
+}
 /* --- settings --- */
 .settings {
   position: absolute;

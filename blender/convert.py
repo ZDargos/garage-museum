@@ -109,7 +109,7 @@ def moved(s, scale, shift):
 
 def lining(body, front, rear, low=0.30, inset=0.022):
     """The inside of the body shell between two lengths, so a hollow model has doors and a roof seen from within."""
-    s = body.faces(lambda c: (c[:, 1] > front) & (c[:, 1] < rear) & (c[:, 2] > low))
+    s = body.faces(lambda c: (c[:, 1] > front) & (c[:, 1] < rear)).clip(lambda P: P[:, 2] - low)
     return Soup(s.P - s.N * inset, -s.N, s.F[:, ::-1]).compact()
 
 

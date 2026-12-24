@@ -6,6 +6,7 @@
   "category": "Full-size pickup",
   "drive": "RWD",
   "yaw": 0.8,
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",

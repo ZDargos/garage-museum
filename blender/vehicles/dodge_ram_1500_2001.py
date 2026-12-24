@@ -5,8 +5,10 @@ from mathutils.bvhtree import BVHTree
 from convert import adder, brake, load, place, rims, wheels
 from meshkit import Soup, join, resample, sweep
 from skin import ring, worn
+from moving import doors
 
 PAINT = ((0.70, 0.70, 0.69), 0.0, 0.30)
+PAINT_SHADE = 0.80                                               # its long triangles smear the shade along the bed
 LOOK = {"interior": "interior", "black_plastic": "trim", "black_plastic1": "trim", "EVM_chrome_headl": "chrome", "Tires": "rubber",
         "Base": "paint", "chrome1": "chrome", "pure_black": "dark", "hl_lamps": "reflector", "plexiglass": "lens_clear",
         "taillight_red_pl": "lens_red", "grey_plastic": "trim", "mirror": "chrome", "hl_blinkers": "lens_amber", "Glass": "glass"}
@@ -61,3 +63,10 @@ def build(root, mat):
     add("dodge", "trim", skin.text("rear", "DODGE", (0.36, 0.955), 0.40, font="ariblk", lift=0.003))
     skin.plate(add, "RAM 01", "rear", (0, 0.705))
     return out
+
+
+def MOVES(car, mat):
+    post = [(-0.325, 0.6125), (-0.28, 0.70), (-0.2575, 0.90), (-0.2475, 1.25), (-0.2625, 1.575), (-0.2875, 1.75)]
+    front = [(-1.4125, 1.2375), (-1.4625, 1.23), (-1.4925, 1.10), (-1.495, 0.90), (-1.475, 0.75), (-1.4375, 0.5875), (-0.425, 0.5825), *post, (-0.725, 1.74), (-0.875, 1.715), (-1.0875, 1.52), (-1.3125, 1.305)]
+    rear = [(-0.325, 0.546), *post, (0.17, 1.738), (0.225, 1.70), (0.245, 1.60), (0.245, 0.6625), (0.20, 0.546)]
+    doors(car, mat, shapes=[front, rear], cut={"interior90": 0.20})

@@ -4,9 +4,11 @@ import numpy as np
 from convert import adder, car_tyre, housings, lip, load, place, recolour, rounder, wheels
 from meshkit import Soup, join, push, smooth
 from skin import bent, box, mirrored, pipe, ring, worn
+from moving import doors
 
 PAINT = ((0.040, 0.043, 0.048), 0.75, 0.30)
 WB, TYRE_R = 2.573, 0.325
+SEAM = [(-0.60, 0.865), (-0.755, 0.80), (-0.800, 0.62), (-0.775, 0.30), (-0.70, 0.275), (0.52, 0.275), (0.605, 0.30), (0.650, 0.50), (0.665, 0.70), (0.655, 0.905)]     # the door's edge
 
 
 def build(root, mat):
@@ -68,8 +70,7 @@ def build(root, mat):
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.84, TYRE_R * 1.12, TYRE_R))
     skin = worn(out)
     for side in ("left", "right"):
-        add("door" + side, "dark", skin.line(side, bent([(-0.60, 0.865), (-0.755, 0.80), (-0.800, 0.62), (-0.775, 0.30), (-0.70, 0.275), (0.52, 0.275), (0.605, 0.30),
-                                                         (0.650, 0.50), (0.665, 0.70), (0.655, 0.905)], 2)))
+        add("door" + side, "dark", skin.line(side, bent(SEAM, 2)))
         add("snake" + side, "chrome", skin.patch(side, bent([(-1.03, 0.640), (-0.995, 0.655), (-0.985, 0.735), (-1.005, 0.770), (-1.035, 0.745), (-1.020, 0.700)], 2, True), 0.004, 0.01))
         add("marker" + side, "lens_red", skin.patch(side, box(2.02, 0.470, 2.14, 0.500, 0.010)))
     add("fuel", "dark", skin.line("right", box(1.42, 0.715, 1.585, 0.870, 0.030), closed=True))
@@ -95,3 +96,8 @@ def build(root, mat):
         add(f"tip{sx}", "chrome", tip)
         add(f"tiphole{sx}", "dark", hole)
     return out
+
+
+def MOVES(car, mat):
+    seat = lambda p, name: p["o"].name == "inside" and max(abs(p["lo"][0]), abs(p["hi"][0])) < 0.70
+    doors(car, mat, never=seat, framed=False, shapes=[[*bent(SEAM, 2), (0.655, 0.942), (-0.30, 0.913), (-0.52, 0.898)]], cut={"inside": 0.20, **{p["o"].name: 0.3 for p in car.all if p["look"].name == "tint"}})

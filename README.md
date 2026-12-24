@@ -14,7 +14,7 @@ No Mac, Xcode, developer account or renewals are involved. New versions arrive o
 
 ## Controls
 
-Drag to turn the vehicle, pinch to zoom, double-tap to reset. On 16 of the cars, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. **Drive** starts the vehicle and takes it to the race track. If the phone's rotation is locked, the app turns itself sideways.
+Drag to turn the vehicle, pinch to zoom, double-tap to reset. On every car, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. **Drive** starts the vehicle and takes it to the race track. If the phone's rotation is locked, the app turns itself sideways.
 
 ## Garages
 

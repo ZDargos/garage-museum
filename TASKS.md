@@ -16,9 +16,10 @@
 
 ## Done
 
+- [x] Doors on all 24 cars, with cleaner openings, inner sides and trunks; headlights that rise clear of the body; the ZX-10R upright; soft shadows that follow a leaning motorcycle; sharper steering that depends on speed; a steering wheel, handlebars and pedals to hold (the version before is under the git tag `before-games`)
 - [x] Race track: a Drive button, lights and drive-off, a circuit to drive on by hand or automatically (the version before is under the git tag `before-track`)
 - [x] Pop-up headlights on the MR2, as a trial for moving parts
-- [x] Doors, trunks, tailgates, hoods and pop-up headlights that open at a tap on 16 cars, closing when you leave the car
+- [x] Doors, trunks, tailgates, hoods and pop-up headlights that open at a tap, closing when you leave the car
 - [x] All 41 full models compared with photographs and corrected (older versions kept under the git tag `before-accuracy`)
 - [x] Light 3D versions of all 41 in place of the flat pictures
 - [x] Switching vehicles without late frames; vehicles come back after iOS clears the graphics memory

@@ -5,9 +5,11 @@ import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, housings, lining, load, moved, picture, pixels, place, recolour, rims, rounder, textured, wheels
 from meshkit import Soup, join
 from skin import bent, mirrored, mitsubishi, pipe, ring, worn
+from moving import doors
 
 SILVER = (0.61, 0.62, 0.635)       # sRGB
 WB = 2.560
+SEAM = [(-0.70, 0.885), (-0.755, 0.75), (-0.768, 0.52), (-0.705, 0.315), (-0.4, 0.310), (0.15, 0.318), (0.42, 0.40), (0.555, 0.60), (0.545, 0.78), (0.505, 0.925)]     # the door's edge
 
 
 def build(root, mat):
@@ -83,8 +85,7 @@ def build(root, mat):
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.80, axle * 1.1, axle))
     skin = worn(out, "rubber")
     for side in ("left", "right"):
-        add("door" + side, "dark", skin.line(side, bent([(-0.70, 0.885), (-0.755, 0.75), (-0.768, 0.52), (-0.705, 0.315), (-0.4, 0.310), (0.15, 0.318), (0.42, 0.40),
-                                                         (0.555, 0.60), (0.545, 0.78), (0.505, 0.925)], 2)))
+        add("door" + side, "dark", skin.line(side, bent(SEAM, 2)))
     edge = bent([(0.715, -0.90), (0.755, -1.25), (0.745, -1.60), (0.700, -1.80)], 2)
     add("hood", "dark", skin.line("top", edge), skin.line("top", mirrored(edge)), skin.line("top", bent([(-0.47, -2.12), (-0.25, -2.158), (0, -2.168), (0.25, -2.158), (0.47, -2.12)], 2)))
     add("fuel", "dark", skin.line("right", ring(1.555, 0.890, 0.066, 0.056), closed=True))
@@ -97,3 +98,9 @@ def build(root, mat):
     add("tip", "chrome", tip)
     add("tiphole", "dark", hole)
     return out
+
+
+def MOVES(car, mat):
+    for p in [p for p in car.all if p["o"].name == "windows" and p["lo"][1] < 0 and p["hi"][1] > 0.8 and p["hi"][0] * p["lo"][0] > 0]:
+        car.cut(p, lambda P: P[:, 1] - 0.505)          # the door's window and the one behind it are one pane
+    doors(car, mat, framed=False, shapes=[[*bent(SEAM, 2), (0.505, 0.945), (-0.49, 0.915), (-0.66, 0.897)]], cut={"lining": 0.15})

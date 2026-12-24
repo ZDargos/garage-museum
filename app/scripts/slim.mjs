@@ -426,6 +426,8 @@ for (const id of names) {
   model.setExtras({ slim: true })
   const count = () => model.listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + p.getIndices().getCount() / 3, 0)
   const full = count()
+  // an open door shows surfaces from behind
+  if (model.listNodes().some((n) => n.getExtras().swing)) for (const m of model.listMaterials()) m.setDoubleSided(true)
   const sums = hall ? (cut(doc), [count()]) : await thin(doc, id)
   tidy(doc)
   await io.write(file, doc)

@@ -153,14 +153,15 @@ function useLevels(mesh: THREE.Mesh) {
 }
 
 /** A door, lid or pair of pop-up headlamps of a loaded vehicle; at runs from 0, closed, to 1. blender/moving.py makes them. */
-type Part = { swing: string; hinge: number[]; axis: 'x' | 'y'; turn: number; pieces: { o: THREE.Object3D; closed: THREE.Matrix4 }[]; open: boolean; at: number }
+type Part = { swing: string; hinge: number[]; axis: 'x' | 'y'; turn: number; pieces: { o: THREE.Object3D; closed: THREE.Matrix4 }[]; panes: THREE.Mesh[]; open: boolean; at: number }
 const SWING = 0.7 // seconds
 const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) }
 
-function swing({ hinge: [x, y, z], axis, turn, pieces, at }: Part) {
+function swing({ hinge: [x, y, z], axis, turn, pieces, panes, at }: Part) {
   const m = new THREE.Matrix4().makeRotationAxis(AXES[axis], turn * THREE.MathUtils.smoothstep(at, 0, 1))
   m.premultiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z))
   for (const { o, closed } of pieces) o.matrix.multiplyMatrices(m, closed)
+  for (const p of panes) p.visible = at > 0
 }
 
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
@@ -175,7 +176,7 @@ export async function loadVehicle(v: VehicleAssets, aniso: number) {
     o.matrixAutoUpdate = false // nothing moves inside a vehicle but its parts, see swing
     if (o.userData.swing) {
       let part = parts.find((p) => p.swing === o.userData.swing)
-      if (!part) parts.push((part = { ...(o.userData as Part), pieces: [], open: false, at: 0 }))
+      if (!part) parts.push((part = { ...(o.userData as Part), pieces: [], panes: [], open: false, at: 0 }))
       part.pieces.push({ o, closed: o.matrix.clone() })
     }
     const mesh = o as THREE.Mesh
@@ -190,6 +191,25 @@ export async function loadVehicle(v: VehicleAssets, aniso: number) {
       mesh.renderOrder = 2
     } else if (mesh.geometry.hasAttribute('color')) useVertexAO(m)
   })
+  // windows of what opens can be seen from inside as well, though only then
+  const inner = new Map<THREE.Material, THREE.Material>()
+  for (const part of parts)
+    for (const { o } of part.pieces) {
+      const mesh = o as THREE.Mesh
+      const m = mesh.material as THREE.Material | undefined
+      if (!m?.transparent) continue
+      if (!inner.has(m)) {
+        const back = m.clone()
+        useGlassBlend(back)
+        back.side = THREE.BackSide
+        inner.set(m, back)
+      }
+      const pane = new THREE.Mesh(mesh.geometry, inner.get(m))
+      pane.visible = pane.matrixAutoUpdate = false
+      pane.renderOrder = 2
+      o.add(pane)
+      part.panes.push(pane)
+    }
   return { model: model.scene, shadow }
 }
 

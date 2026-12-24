@@ -188,9 +188,9 @@ The versions from before this are kept under the git tag `before-accuracy`.
 
 ## Parts that open
 
-On 24 December 2026 sixteen cars got doors, and where the model allows it a trunk, tailgate, hood or pop-up headlights, that open at a tap (`blender/moving.py`). The panels are the models' own, cut free along their seams. Door edges, inner panels, door frames, trunk tubs and headlight wells were added where a model had none, so they are plain and not copied from the real cars; so are the floors of the Camaro, the GTO and the 2024 Mustang.
+On 24 December 2026 all 24 cars got doors, and where the model allows it a trunk, tailgate, hood or pop-up headlights, that open at a tap (`blender/moving.py`). The panels are the models' own, cut free along their seams. Door edges, inner panels, door frames, trunk tubs and headlight wells were added where a model had none, so they are plain and not copied from the real cars; so are the floors of the Camaro, the GTO and the 2024 Mustang.
 
-- Not opening, because the model's body is a single piece: Dakota, Ram, both older Mustangs, Celica, Eclipse, Cobalt, IS 250. Motorcycles have nothing to open.
+- The bodies of the Dakota, Ram, both older Mustangs, Celica, Eclipse, Cobalt and IS 250 are a single piece. Their doors are cut out along the seams, traced by eye, so an edge can be off by a few millimetres. Motorcycles have nothing to open.
 - Hoods open only on the Sequoia and the E320, the only models with an engine underneath. The hatches of the 3000GTs and the Z06 and the trunk of the 2024 Mustang stay shut.
 
 ## Race track

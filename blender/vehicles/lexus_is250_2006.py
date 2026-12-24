@@ -3,6 +3,7 @@ import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, lining, load, moved, place, wheels
 from meshkit import Soup, join
 from skin import box, worn
+from moving import doors
 
 PAINT = ((0.36, 0.37, 0.38), 0.80, 0.30)
 LOOK = {"": "paint", "glass": "lens_clear", "underbody": "dark", "chrome": "chrome", "raceparts": "trim", "black": "trim",
@@ -11,6 +12,7 @@ LOOK = {"": "paint", "glass": "lens_clear", "underbody": "dark", "chrome": "chro
         "indicator_L_orange": "lens_amber", "indicator_R_orange": "lens_amber", "reverselights": "reflector",
         "frontlights": "reflector", "frontlights2": "reflector", "indicator": "lens_amber", "indicator_L": "reflector",
         "indicator_R": "reflector", "foglights": "reflector", "mirror": "chrome", "grey": "alloy"}
+PAINT_SHADE = 0.6                                                # the folded lips of the doors would be black
 WB, TYRE_R = 2.730, 0.319
 
 
@@ -43,3 +45,11 @@ def build(root, mat):
     add("fuel", "dark", skin.line("left", box(1.475, 0.908, 1.667, 1.028, 0.026), 0.003, True))
     skin.plate(add, "IS 250", "rear", (0, 0.818))
     return out
+
+
+def MOVES(car, mat):
+    post = [(0.35, 0.2875), (0.32, 0.55), (0.3175, 0.725), (0.33, 0.95), (0.3375, 1.025), (0.4075, 1.385)]
+    front = [(-0.675, 1.0125), (-0.725, 0.9625), (-0.78, 0.895), (-0.805, 0.70), (-0.7875, 0.45), (-0.7625, 0.2875), *post, (0.375, 1.397), (0.05, 1.377), (-0.225, 1.280), (-0.455, 1.160)]
+    rear = [*post, (0.65, 1.392), (0.90, 1.360), (1.05, 1.315), (1.25, 1.2225), (1.2875, 1.205), (1.3375, 1.17), (1.36, 1.10), (1.3375, 0.975), (1.275, 0.85), (1.175, 0.7375),
+            (1.05, 0.6125), (0.975, 0.475), (0.9125, 0.35), (0.85, 0.30), (0.40, 0.2825)]
+    doors(car, mat, shapes=[front, rear], cut={"lining": 0.15, "underbody43": lambda P: np.where((P[:, 2] > 1.0) | (P[:, 1] > 0.9), 0.12, 0.40)})

@@ -1,6 +1,7 @@
 """2012 BMW X5 xDrive35d, from a 2009 X5 4.8i: the same body before its small 2011 facelift."""
 import numpy as np
 from convert import adder, ready
+from meshkit import join
 from skin import bmw, worn
 from moving import doors, lid
 
@@ -17,6 +18,8 @@ def fix(kind, s):
         return s.reshaded(30)
     if kind == "trim":
         return s
+    if kind == "alloy" and s.box()[1][2] > 1:                                  # crumbs all over the car
+        s = join(*[c for c in s.parts() if len(c.F) > 8])
     # the xDrive4.8i lettering on the front doors
     return s.faces(lambda c: (np.abs(c[:, 0]) < 0.9) | (c[:, 1] < -0.92) | (c[:, 1] > -0.40) | (c[:, 2] < 0.60) | (c[:, 2] > 0.80))
 
@@ -34,5 +37,6 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
-    lid(car, mat, "tailgate", (-0.73, 1.72, 0.835), (0.73, 2.52, 1.71), (1.68, 1.80), 1.3, (0, -1, 0))
+    doors(car, mat, frame=0.06, cut={"Object_10": lambda P: np.where((P[:, 1] > 1.10) & (P[:, 2] > 0.75), 0.13, 0.27)}, edge_look="trim")
+    lid(car, mat, "tailgate", (-0.74, 1.72, 0.835), (0.74, 2.52, 1.71), (1.68, 1.80), 1.3, (0, -1, 0),
+        also=lambda p: p["o"].name in ("Object_8", "Object_22", "Object_25", "Object_57") and p["hi"][0] - p["lo"][0] > (0.03 if p["o"].name == "Object_25" and p["lo"][1] > 2.3 else 1))

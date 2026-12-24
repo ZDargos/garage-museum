@@ -42,6 +42,6 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
+    doors(car, mat, framed=False, never=lambda p, name: p["look"].name == "dash" and p["hi"][2] < 0.56)     # the covers of the sills
     floor(car, mat, -0.92, 1.30, 0.74, 0.27)
     lid(car, mat, "trunk", (-0.85, 1.76, 0.82), (0.85, 2.52, 1.28), (1.06, 1.83), 0.95, floor=0.42)

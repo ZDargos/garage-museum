@@ -50,5 +50,7 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
+    doors(car, mat, thick=0.26, never=lambda p, name: max(-p["lo"][0], p["hi"][0]) < 0.71       # seats and belts, up against them
+          or p["hi"][2] - p["lo"][2] > 0.8 and p["hi"][1] - p["lo"][1] < 0.3
+          or p["o"].name[7:].isdigit() and 356 <= int(p["o"].name[7:]) <= 481 and p["look"].name == "dash" and p["hi"][1] < -1.0)      # the ends of the dashboard
     lid(car, mat, "tailgate", (-0.77, 2.82, 0.72), (0.77, 3.04, 1.41), (0.81, 2.92), -1.5, (0, -1, 0), back=None, thick=0.2)

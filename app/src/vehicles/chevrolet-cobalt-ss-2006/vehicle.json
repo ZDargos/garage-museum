@@ -5,6 +5,7 @@
   "model": "Cobalt SS",
   "category": "Sport compact",
   "drive": "FWD",
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",

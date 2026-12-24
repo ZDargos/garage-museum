@@ -5,6 +5,7 @@
   "model": "Celica GTS",
   "category": "Sport coupe",
   "drive": "FWD",
+  "opens": "doors",
   "specs": [
     { "label": "Power", "value": "180 hp", "amount": 0.36 },
     { "label": "Torque", "value": "133 lb-ft", "amount": 0.27 },

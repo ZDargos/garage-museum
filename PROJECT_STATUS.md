@@ -9,9 +9,9 @@ Updated 24 December 2026.
 ## Checked, on a PC browser at iPhone size (852 × 393 and 393 × 852)
 
 - Showroom, vehicle, reflections and shadow render without console errors
-- Drag, pinch, double-tap, tapping doors, lids and pop-up headlights open and shut on 16 cars, Inspect, tabs, settings and credits
+- Drag, pinch, double-tap, tapping doors, lids and pop-up headlights open and shut on all 24 cars, Inspect, tabs, settings and credits
 - Drive, in all three garages, in landscape and portrait: doors close, the vehicle lights up and leaves, autopilot, steering, gas and brake by touch and by keyboard, back to the same spot, a second trip without extra memory, and recovery when the graphics memory is lost on the track
-- All 41 vehicles drive a full lap on autopilot without leaving the road or touching a barrier (`node scripts/laps.mjs`, 70 to 91 seconds); lamps and turning wheels looked at on all 41
+- All 41 vehicles drive a full lap on autopilot without leaving the road or touching a barrier (`node scripts/laps.mjs`, 59 to 82 seconds); lamps and turning wheels looked at on all 41
 - Portrait: the interface turns sideways and touch directions follow
 - Walking past all 41 vehicles twice leaves memory use unchanged; so does switching through them in the single showroom
 - Changing course midway, the short way round from 1 to 41, a vehicle that is not saved yet, and switching garages

@@ -25,5 +25,5 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
+    doors(car, mat, framed=False)
     lid(car, mat, "trunk", (-0.65, 1.74, 0.64), (0.65, 2.37, 1.10), (1.04, 1.80), 1.0, floor=0.42)

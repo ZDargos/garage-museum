@@ -56,4 +56,6 @@ def build(root, mat, name="3000GT"):
     return out
 
 
-MOVES = doors
+
+def MOVES(car, mat):
+    doors(car, mat, framed=False, back=False, never=lambda p, name: p["hi"][2] > 1.24 and p["look"].name == "paint")

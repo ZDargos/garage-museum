@@ -226,7 +226,10 @@ def build(root, mat):
         q = ring + n * f * R
         inner += [q, q * (-1, 1)]
     zones = panel(o, [offset(lid, 0.003), offset(lid, -0.003), win, w_in], rear, OUT_REAR, extra=np.concatenate(inner))
-    add("tail", "paint", zones[0], zones[2], rim(win, rear, OUT_REAR, 0, -0.012))
+    below = lambda c: (np.abs(c[:, 0]) < 0.772) & (c[:, 2] < BELT + 0.02)      # under the gate's window part: a sliver behind the belt strip
+    add("tail", "paint", zones[0].faces(lambda c: ~below(c)))
+    add("gate_sliver", "trim", zones[0].faces(below))
+    add("gate_frame", "paint", zones[2], rim(win, rear, OUT_REAR, 0, -0.012))
     add("tail_seam", "dark", push(zones[1], -0.008))
     add("tail_seal", "trim", push(zones[3], -0.004))
     add("tail_glass", "privacy", push(zones[4], -0.006))
@@ -246,11 +249,11 @@ def build(root, mat):
 
     # -- headliner, cargo area --
     liner = panel(outline, [offset(q_out, 0.012)], side, OUT_SIDE, spacing=0.09)[0]
-    tail_liner = panel(o, [offset(win, 0.012)], rear, OUT_REAR, spacing=0.09)[0]
-    add("headliner", "headliner", both(push(liner, -0.03).flipped()), push(tail_liner, -0.03).flipped())
+    tail_liner, gate_liner = panel(o, [lid, offset(win, 0.012)], rear, OUT_REAR, spacing=0.09)[:2]
+    add("headliner", "headliner", both(push(liner, -0.03).flipped()), push(tail_liner.faces(lambda c: ~below(c)), -0.03).flipped())
+    add("gate_liner", "headliner", push(gate_liner, -0.03).flipped())
     add("cargo", "carpet", plate([(-0.80, 2.45), (0.80, 2.45), (0.80, 4.08), (-0.80, 4.08)], 0.80),
-        wall([(0.83, 2.5), (0.83, 4.08)], 0.45, 1.24), wall([(-0.83, 4.08), (-0.83, 2.5)], 0.45, 1.24),
-        wall([(0.83, 4.10), (-0.83, 4.10)], 0.45, 1.24))
+        wall([(0.83, 2.5), (0.83, 4.08)], 0.45, 1.24), wall([(-0.83, 4.08), (-0.83, 2.5)], 0.45, 1.24))
 
     # ---- rear bumper ----
     zb = 0.60
@@ -570,6 +573,8 @@ def make_tyre():
 
 
 def MOVES(car, mat):
-    doors(car, mat)
-    lid(car, mat, "tailgate", (-0.75, 2.20, 0.64), (0.75, 2.57, 1.70), (1.68, 2.25), 1.4, (0, -1, 0), back="interior", sill=0.4)
+    doors(car, mat, never=lambda p, name: p["look"].name == "seat")
+    for p in [p for p in car.all if p["o"].name in ("taillights", "taillight_reflector")]:
+        car.cut(p, lambda P: 0.7285 - np.abs(P[:, 0]))          # the lamps are split where the gate ends
+    lid(car, mat, "tailgate", (-0.76, 2.12, 0.64), (0.76, 2.57, 1.715), (1.70, 2.19), 1.4, (0, -1, 0), back="interior", sill=0.4, also=lambda p: p["o"].name in ("gate_liner", "taillights", "taillight_reflector"))
     lid(car, mat, "hood", (-0.80, -2.50, 0.91), (0.80, -1.15, 1.36), (1.29, -1.21), -0.85, (0, 0, -1), back="paint")

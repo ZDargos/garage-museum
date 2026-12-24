@@ -5,6 +5,7 @@
   "model": "Mustang GT 5.0",
   "category": "Muscle car",
   "drive": "RWD",
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",

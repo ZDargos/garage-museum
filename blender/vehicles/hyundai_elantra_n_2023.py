@@ -27,5 +27,5 @@ def build(root, mat):
 
 
 def MOVES(car, mat):
-    doors(car, mat)
+    doors(car, mat, cut={"Object_114": 0.17}, never=lambda p, name: max(-p["lo"][0], p["hi"][0]) < 0.715)  # the seats, up against them
     lid(car, mat, "trunk", (-0.85, 1.80, 0.64), (0.85, 2.45, 1.24), (1.07, 1.87), 1.0, floor=0.40)

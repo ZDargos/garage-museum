@@ -9,7 +9,7 @@ const read = (id, f) => JSON.parse(fs.readFileSync(`src/vehicles/${id}/${f}.json
 const ids = fs.readdirSync('src/vehicles')
 for (const id of ids) {
   const { wheels } = read(id, 'drive')
-  const m = machine(read(id, 'vehicle'), wheels)
+  const m = machine({ id, ...read(id, 'vehicle') }, wheels)
   const car = new Driver(layout, m)
   let [t, run, top, off, bumps, last] = [0, 0, 0, 0, 0, car.s]
   while (run < layout.length && t < 240) {
@@ -29,7 +29,7 @@ for (const id of ids) {
 
 // steering left turns left, and a barrier holds whatever the angle
 const { wheels } = read(ids[1], 'drive')
-const car = new Driver(layout, machine(read(ids[1], 'vehicle'), wheels))
+const car = new Driver(layout, machine({ id: ids[1], ...read(ids[1], 'vehicle') }, wheels))
 for (let i = 0; i < 120; i++) car.advance(DT, { steer: 0, gas: 1, brake: 0 })
 const before = car.d
 for (let i = 0; i < 40; i++) car.advance(DT, { steer: 0.5, gas: 1, brake: 0 })

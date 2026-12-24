@@ -159,7 +159,17 @@ def build(root, mat):
     shift = np.array((rear[0][0] - 0.02, 0, 0))
     s.P -= shift
     fine.P -= shift
-    front, rear = [(m - shift, n, r) for m, n, r, _ in (front, rear)]
+    # its middle plane, from the mirror symmetry of bodywork and rims: it leans 8.65 degrees on its side stand
+    LEAN = np.radians(8.65)
+    n, up = np.array((np.cos(LEAN), 0, -np.sin(LEAN))), np.array((np.sin(LEAN), 0, np.cos(LEAN)))
+    middle = rear[0] - shift + 0.002 * n
+    front, rear = [(m - shift - ((m - shift - middle) @ n) * n, n, r) for m, _, r, _ in (front, rear)]
+    for q in (s, fine):                                           # the front wheel, turned 1.6 degrees to one side, straight ahead
+        d = q.P - front[0]
+        x = d @ n
+        a = -np.radians(1.6) * (1 - smooth(0.06, 0.12, np.abs(x))) * (1 - smooth(0.228, 0.30, np.linalg.norm(d - x[:, None] * n, axis=1)))
+        flat = d - (d @ up)[:, None] * up
+        q.P = q.P - flat + flat * np.cos(a)[:, None] + np.cross(up, flat) * np.sin(a)[:, None]
 
     base, red, surface = cleaned(pixels(colour_node(mat[raw[0][0]]).image))
 
@@ -256,4 +266,14 @@ def build(root, mat):
     for view, side in (("left", 1), ("right", -1)):
         add(f"name{side}", "white", skin.text(view, "Kawasaki", (-0.070 - side * 0.015, 0.8825 - side * 0.0175), 0.185, 0.0, lift=0.004))
         add(f"model{side}", "white", skin.text(view, "Ninja", (-0.525 - side * 0.035, 0.640 - side * 0.035), 0.120, 0.15, lift=0.004))
+
+    # it was scanned leaning on its side stand: now upright, with its wheels in the middle
+    R = np.array([(np.cos(LEAN), 0, -np.sin(LEAN)), (0, 1, 0), (np.sin(LEAN), 0, np.cos(LEAN))])
+    shift = np.array((-(R @ rear[0])[0], 0, rear[2] - (R @ rear[0])[2]))
+    for o in out:
+        for data, field, move in ((o.data.vertices, "co", shift), (o.data.attributes["custom_normal"].data, "vector", 0)):
+            v = np.empty(len(data) * 3, np.float32)
+            data.foreach_get(field, v)
+            data.foreach_set(field, (v.reshape(-1, 3) @ R.T + move).astype(np.float32).ravel())
+        o.data.update()
     return out

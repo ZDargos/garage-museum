@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { Driver, type Input, type Machine } from './driver'
 import type { Showroom } from './scene'
-import { SHADOW, Track } from './track'
+import { SHADOW } from './shadow'
+import { Track } from './track'
 
 /** Where the wheels and lamps are; scripts/spots.mjs finds them. */
 export type Spots = { wheels: number[][]; lamps: number[][] }
@@ -172,7 +173,11 @@ export class Trip {
   private looks = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>()
   private place: THREE.Object3D // what stands in the garage and is moved
   private home: THREE.Vector3
-  private rig = new THREE.Group() // what drives on the track
+  private rig = new THREE.Group() // what drives on the track, level with the road
+  private body = new THREE.Group() // the vehicle on it, which may lean
+  private patch?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> // the soft shade below it, baked for the garage floor
+  private box = new THREE.Box3()
+  private round: number // how far out the tyres of a motorcycle are round
   private lag = 0
   private shake = 0
   private swing = 0
@@ -197,10 +202,12 @@ export class Trip {
     model.updateWorldMatrix(true, true)
     model.traverse((o) => {
       const mesh = o as THREE.Mesh
-      if (!mesh.isMesh || (mesh.material as THREE.Material).blending === THREE.MultiplyBlending) return
+      if (!mesh.isMesh) return
+      if ((mesh.material as THREE.Material).blending === THREE.MultiplyBlending) return void (this.patch = mesh as typeof this.patch)
       this.looks.set(mesh, mesh.material)
     })
     this.rig.rotation.order = 'YXZ'
+    this.round = machine.bike ? (spots.wheels[0][2] + spots.wheels[1][2]) / 2 - 0.02 : 0
     tell('leaving')
     void this.prepare()
   }
@@ -282,7 +289,15 @@ export class Trip {
   private arrive(still: boolean) {
     this.onTrack = true
     this.place.position.copy(this.home)
-    this.rig.add(this.model)
+    this.rig.add(this.body.add(this.model))
+    this.rig.updateMatrixWorld(true)
+    for (const o of this.looks.keys()) this.box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld))
+    if (this.patch) {
+      this.rig.attach(this.patch) // it stays on the road when a motorcycle leans
+      this.patch.position.y = 0.012
+      this.patch.updateMatrix()
+      Object.assign(this.patch.material, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -30, needsUpdate: true })
+    }
     this.track.scene.add(this.rig)
     this.model.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined
@@ -318,7 +333,10 @@ export class Trip {
     this.swing += (side - this.swing) * ease
     const buzz = (driver.rough ? 0.012 : 0.0012) * Math.min(1, Math.abs(driver.speed) / 12)
     const jitter = Math.sin(this.zoom * 61) * buzz
-    rig.rotation.set(-Math.atan(driver.slope), driver.heading, machine.bike ? -Math.atan(this.swing / 9.81) * 0.92 : 0)
+    rig.rotation.set(-Math.atan(driver.slope), driver.heading, 0)
+    const lean = machine.bike ? -1.02 * Math.tanh(this.swing / 15) : 0
+    this.body.rotation.z = lean
+    this.body.position.set(this.round * Math.sin(lean), this.round * (1 - Math.cos(lean)), 0) // rolls over its round tyres instead of sinking in
     uniforms.roll.value.z = machine.bike ? 0 : THREE.MathUtils.clamp(Math.atan(driver.bend * machine.base) * 1.25, -0.5, 0.5)
     uniforms.sway.value.set(machine.bike ? 0 : this.swing * 0.0042 + jitter, machine.bike ? 0 : -THREE.MathUtils.clamp(driver.pull, -10, 6) * 0.0028 + jitter * 0.6, 0)
     this.lamps.brake += ((input.brake > 0.05 && driver.speed > 0.5 ? 1 : 0) - this.lamps.brake) * (1 - Math.exp(-dt * 25))
@@ -328,7 +346,10 @@ export class Trip {
     rig.updateMatrixWorld(true)
     this.lamps.update(track.camera, true)
     this.sunlit += (track.sunAt(driver.x, driver.z) - this.sunlit) * (1 - Math.exp(-dt * 9))
-    track.follow(renderer, rig, this.sunlit)
+    track.follow(rig.position, this.sunlit)
+    const { min, max } = this.box
+    const middle = new THREE.Vector3(0, max.y / 2, (min.z + max.z) / 2).applyMatrix4(this.body.matrixWorld)
+    track.shadow.cast(renderer, track.scene, rig.matrixWorld, middle, max.z - min.z, max.y)
     const { camera } = track
     camera.aspect = size.w / size.h
     camera.updateProjectionMatrix()
@@ -371,6 +392,9 @@ export class Trip {
     camera.near = dist > 40 ? 2 : 0.3
   }
 
+  get bike() {
+    return this.machine.bike
+  }
   get speed() {
     return this.driver?.speed ?? 0
   }
@@ -380,6 +404,13 @@ export class Trip {
     this.gone = true
     if (alive) {
       this.model.remove(this.lamps.group)
+      if (this.patch) {
+        this.model.add(this.patch)
+        this.patch.position.set(0, 0.004, 0)
+        this.patch.rotation.set(0, 0, 0)
+        this.patch.updateMatrix()
+        Object.assign(this.patch.material, { polygonOffset: false, needsUpdate: true })
+      }
       this.place.position.copy(this.home)
       this.place.add(this.model)
       for (const [mesh, look] of this.looks) {

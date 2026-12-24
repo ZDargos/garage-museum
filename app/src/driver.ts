@@ -9,20 +9,31 @@ export type Input = { steer: number; gas: number; brake: number }
 const G = 9.81
 const mod = (a: number, n: number) => ((a % n) + n) % n
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+/** Sideways hold in g for a grip of 1, by speed: more than real tyres have, or it feels sluggish on a phone, and most of it when fast. */
+export const hold = (v: number) => 1.55 + 0.75 * clamp((v - 12) / 45, 0, 1)
+
+/** Pounds, about, for vehicles whose specs do not say. */
+const WEIGHT: Record<string, number> = {
+  'bmw-x5-2012': 4900, 'chevrolet-camaro-ss-1le-2017': 3735, 'dodge-dakota-1999': 4000, 'ford-mustang-gt-2024': 3830, 'gmc-sierra-1500-denali-2026': 5000,
+  'harley-super-glide-custom-2009': 650, 'kawasaki-ninja-500-2009': 430, 'mitsubishi-3000gt-1991-beige': 3230, 'mitsubishi-3000gt-sl-1995': 3260, 'mitsubishi-3000gt-vr4-1991': 3800,
+  'mitsubishi-eclipse-gt-2003': 3120, 'suzuki-intruder-1400-1998': 560, 'toyota-celica-gts-2000': 2500, 'toyota-sequoia-2003': 5070,
+}
 
 /** What the specs panel says, turned into what the physics need. */
-export function machine(car: { category: string; specs: { label: string; value: string }[] }, wheels: number[][]): Machine {
+export function machine(car: { id: string; category: string; specs: { label: string; value: string }[] }, wheels: number[][]): Machine {
   const number = (label: RegExp) => parseFloat(car.specs.find((s) => label.test(s.label) && /hp|lb/.test(s.value))?.value.replace(',', '').match(/[\d.]+/)?.[0] ?? '')
   const bike = /motorcycle/i.test(car.category)
   const heavy = /pickup|SUV/i.test(car.category)
   const cruiser = /cruiser|chopper/i.test(car.category)
   const rider = bike ? 80 : 0
+  const kg = (number(/weight/i) || WEIGHT[car.id] || (bike ? 550 : 3500)) * 0.4536 + rider
   return {
     hp: number(/power/i) || (cruiser ? 70 : 250),
-    kg: (number(/weight/i) || (bike ? 550 : heavy ? 5200 : 3500)) * 0.4536 + rider,
+    kg,
     base: wheels[0][0] - wheels[1][0],
     drag: bike ? (cruiser ? 0.7 : 0.36) : heavy ? 1.05 : 0.68,
-    grip: cruiser ? 0.85 : bike ? 1.15 : heavy ? 0.85 : /sports car|muscle/i.test(car.category) ? 1.1 : 1,
+    // a light car turns in better than a heavy one of its kind
+    grip: cruiser ? 0.88 : bike ? 1.2 - (kg - 270) / 1000 : (heavy ? 0.9 : /sports car|muscle/i.test(car.category) ? 1.12 : 1) + clamp((1600 - kg) / 4000, -0.12, 0.1),
     bike,
   }
 }
@@ -70,7 +81,8 @@ export class Driver {
       const [a, b, c] = [place(i - 3), place(i), place(i + 3)]
       const [abx, aby, bcx, bcy] = [b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]]
       const k = Math.abs(2 * (abx * bcy - aby * bcx)) / (Math.hypot(abx, aby) * Math.hypot(bcx, bcy) * Math.hypot(c[0] - a[0], c[1] - a[1]))
-      return Math.min(95, Math.sqrt((0.8 * car.grip * G) / Math.max(k, 1e-4)))
+      const limit = (v: number) => Math.sqrt((0.66 * hold(v) * car.grip * G) / Math.max(k, 1e-4))
+      return Math.min(95, limit(limit(limit(30))))
     })
     for (let r = 0; r < 2; r++)
       for (let i = this.n - 1; i >= 0; i--) this.target[i] = Math.min(this.target[i], Math.sqrt(this.target[(i + 1) % this.n] ** 2 + 2 * 0.55 * car.grip * G * this.step))
@@ -141,8 +153,8 @@ export class Driver {
 
   /** The tightest bend at this speed: what the wheels can turn, or what the tyres hold. */
   private sharpest() {
-    const lock = Math.tan(0.52) / this.car.base
-    return Math.min(lock, (this.grip * G) / Math.max(this.speed ** 2, 1))
+    const lock = Math.tan(0.62) / this.car.base
+    return Math.min(lock, (this.grip * hold(Math.abs(this.speed)) * G) / Math.max(this.speed ** 2, 1))
   }
   private get grip() {
     return this.car.grip * (this.rough ? 0.55 : 1)
@@ -151,12 +163,13 @@ export class Driver {
   advance(dt: number, { steer, gas, brake }: Input) {
     const { hp, kg, drag, base } = this.car
     const v = Math.abs(this.speed)
-    this.steer += clamp(steer - this.steer, -dt * 4.5, dt * 4.5)
+    const quick = (9 - 4 * Math.min(1, v / 60)) * this.car.grip * dt // from straight to full lock in a ninth of a second when slow, a fifth when fast
+    this.steer += clamp(steer - this.steer, -quick, quick)
     this.bend = this.steer * this.sharpest() * Math.min(1, v / 1.5 + 0.15)
 
     const watts = hp * 745.7 * 0.82
     const push = Math.min(this.grip * G * 0.62, watts / (kg * Math.max(v, 3)))
-    const resist = (0.6 * drag * v * v) / kg + (this.rough ? 1.6 + v * 0.05 : 0.12) + (gas ? 0 : 0.5)
+    const resist = (0.6 * drag * v * v) / kg + (this.rough ? 1.6 + v * 0.05 : 0.12) + (gas ? 0 : 0.5) + 0.05 * Math.abs(this.bend) * v * v // hard cornering costs speed
     let a = gas * push - G * this.slope
     if (brake && this.speed <= 0.3 && !gas) a = -brake * 2.4 * (this.speed > -5 ? 1 : 0) // at a standstill the brake reverses
     else a -= Math.sign(this.speed) * (brake * this.grip * G * 0.92 + resist)

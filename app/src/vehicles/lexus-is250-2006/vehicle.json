@@ -5,6 +5,7 @@
   "model": "IS 250",
   "category": "Sport sedan",
   "drive": "RWD",
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",

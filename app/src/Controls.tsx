@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Bars, Dial, Pedal, Wheel } from './Cockpit'
 import type { Trip } from './trip'
 
 const REACH = 64 // pixels of thumb travel for full lock
@@ -7,8 +8,7 @@ const KEYS: Record<string, 'left' | 'right' | 'gas' | 'brake'> = { ArrowLeft: 'l
 /** What lies over the race track: speed, steering for the left thumb, pedals for the right one. Touching any of them takes over from the autopilot. */
 export function Controls({ trip, portrait, back }: { trip: Trip; portrait: boolean; back: () => void }) {
   const [auto, setAuto] = useState(trip.auto)
-  const speed = useRef<HTMLSpanElement>(null)
-  const knob = useRef<HTMLElement>(null)
+  const helm = useRef<HTMLDivElement>(null)
   const from = useRef<number | null>(null)
 
   const drive = (on: boolean) => {
@@ -16,16 +16,17 @@ export function Controls({ trip, portrait, back }: { trip: Trip; portrait: boole
     if (on) Object.assign(trip.input, { steer: 0, gas: 0, brake: 0 })
     setAuto(on)
   }
-  const steer = (v: number) => {
-    trip.input.steer = Math.max(-1, Math.min(1, v))
-    if (knob.current) knob.current.style.translate = `${-trip.input.steer * REACH}px 0`
-  }
+  const steer = (v: number) => (trip.input.steer = Math.max(-1, Math.min(1, v)))
 
+  // the wheel shows what the vehicle does, whoever drives
   useEffect(() => {
-    const t = setInterval(() => {
-      if (speed.current) speed.current.textContent = String(Math.round(Math.abs(trip.speed) * 2.237))
-    }, 80)
-    return () => clearInterval(t)
+    let raf = 0
+    const turn = () => {
+      raf = requestAnimationFrame(turn)
+      if (helm.current) helm.current.style.rotate = `${(-(trip.driver?.steer ?? 0) * (trip.bike ? 32 : 105)).toFixed(1)}deg`
+    }
+    turn()
+    return () => cancelAnimationFrame(raf)
   }, [trip])
 
   useEffect(() => {
@@ -54,32 +55,29 @@ export function Controls({ trip, portrait, back }: { trip: Trip; portrait: boole
   }, [trip])
 
   const along = (e: React.PointerEvent) => (portrait ? e.clientY : e.clientX)
-  const pedal = (what: 'gas' | 'brake', name: string) => {
-    const press = (on: number) => (e: React.PointerEvent) => {
-      if (on) {
-        e.currentTarget.setPointerCapture(e.pointerId)
-        if (trip.auto) drive(false)
-      }
-      if (!trip.auto) trip.input[what] = on
-    }
-    return (
-      <button className={`pedal ${what}`} onPointerDown={press(1)} onPointerUp={press(0)} onPointerCancel={press(0)} onContextMenu={(e) => e.preventDefault()}>
-        {name}
-      </button>
-    )
+  const press = (what: 'gas' | 'brake') => (on: boolean) => {
+    if (on && trip.auto) drive(false)
+    if (!trip.auto) trip.input[what] = Number(on)
+  }
+  const straight = () => {
+    from.current = null
+    steer(0)
   }
 
   return (
     <div className="controls">
       <div className="heads">
-        <button onClick={back}>Back to garage</button>
-        <button aria-pressed={auto} onClick={() => drive(!auto)}>
+        <button className="knob" onClick={back}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 15h10M7 18h10" />
+          </svg>
+          Back to garage
+        </button>
+        <button className="knob" aria-pressed={auto} onClick={() => drive(!auto)}>
           Autodrive {auto ? 'on' : 'off'}
+          <i />
         </button>
       </div>
-      <p className="speed">
-        <span ref={speed}>0</span> mph
-      </p>
       <div
         className="steer"
         role="slider"
@@ -94,23 +92,17 @@ export function Controls({ trip, portrait, back }: { trip: Trip; portrait: boole
           steer(0)
         }}
         onPointerMove={(e) => from.current !== null && steer((from.current - along(e)) / REACH)}
-        onPointerUp={() => {
-          from.current = null
-          steer(0)
-        }}
-        onPointerCancel={() => {
-          from.current = null
-          steer(0)
-        }}
+        onPointerUp={straight}
+        onPointerCancel={straight}
       >
-        <div className="track">
-          <i ref={knob} />
+        <div className={trip.bike ? 'helm bars' : 'helm'} ref={helm}>
+          {trip.bike ? <Bars /> : <Wheel />}
         </div>
-        <span>Slide to steer</span>
       </div>
+      <Dial speed={() => trip.speed} />
       <div className="pedals">
-        {pedal('brake', 'Brake')}
-        {pedal('gas', 'Gas')}
+        <Pedal name="Brake" kind="brake" press={press('brake')} />
+        <Pedal name="Gas" kind="gas" press={press('gas')} />
       </div>
     </div>
   )
