@@ -1,5 +1,7 @@
+import type { Spots } from './trip'
+
 /**
- * Every folder in src/vehicles is one vehicle: vehicle.json, model.glb, light.glb, shadow.webp, thumb.webp.
+ * Every folder in src/vehicles is one vehicle: vehicle.json, drive.json, model.glb, light.glb, shadow.webp, thumb.webp.
  * Drop a folder in and it appears in the garage; nothing needs registering.
  */
 export type VehicleInfo = {
@@ -24,9 +26,11 @@ export type VehicleInfo = {
   credit: { title: string; author: string; url: string; license: string; licenseUrl: string; changes: string }
 }
 
-export type Vehicle = VehicleInfo & { id: string; modelUrl: string; lightUrl: string; shadowUrl: string; thumbUrl: string }
+/** drive.json holds where the wheels and lamps are, for driving; scripts/spots.mjs writes it. */
+export type Vehicle = VehicleInfo & { spots: Spots; id: string; modelUrl: string; lightUrl: string; shadowUrl: string; thumbUrl: string }
 
 const info = import.meta.glob<VehicleInfo>('./vehicles/*/vehicle.json', { eager: true, import: 'default' })
+const spots = import.meta.glob<Spots>('./vehicles/*/drive.json', { eager: true, import: 'default' })
 const files = import.meta.glob<string>('./vehicles/*/*.{glb,webp}', { eager: true, query: '?url', import: 'default' })
 
 export const vehicles: Vehicle[] = Object.entries(info)
@@ -40,6 +44,7 @@ export const vehicles: Vehicle[] = Object.entries(info)
     return {
       ...v,
       id: dir.split('/').pop()!,
+      spots: spots[`${dir}/drive.json`],
       modelUrl: file('model.glb'),
       lightUrl: file('light.glb'),
       shadowUrl: file('shadow.webp'),

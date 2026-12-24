@@ -247,6 +247,12 @@ export class Garage extends Showroom {
     )
   }
 
+  /** While one drives, only the light versions of the others stay. */
+  alone(yes: boolean) {
+    if (!yes) return void this.fill(this.slot)
+    for (const [s, bay] of this.bays) if (s !== this.slot) this.clear(s, bay)
+  }
+
   private empty() {
     for (const [s, bay] of this.bays) this.clear(s, bay)
     this.lights.forEach(dispose)

@@ -1,0 +1,398 @@
+import * as THREE from 'three'
+import { Driver, type Input, type Machine } from './driver'
+import type { Showroom } from './scene'
+import { SHADOW, Track } from './track'
+
+/** Where the wheels and lamps are; scripts/spots.mjs finds them. */
+export type Spots = { wheels: number[][]; lamps: number[][] }
+export type Stage = 'leaving' | 'dark' | 'track' | 'failed'
+
+const STILL = /^(paint|glass|privacy|tint|lens|body|fairing|shell|plate|letters|seat|saddle|dash|screen|headliner|carpet|cloth|interior|reflector|lamps|zx10r)/i
+const ZOOM = 5.2 // seconds the camera takes to come down
+const LIGHTS = 1.6 // seconds after which the red lights begin, 0.6 apart
+
+/** Turns wheels, steers and leans the body, all in the vertex shader; the vehicles come as merged shapes. */
+function rolling(mesh: THREE.Mesh, spots: Spots, u: Record<string, THREE.IUniform>, root: THREE.Object3D, bike: boolean) {
+  const original = mesh.material as THREE.MeshPhysicalMaterial
+  const m = original.clone()
+  // the shapes are stored shrunk and shifted, so the wheels are translated into those terms
+  const local = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld)
+  const size = local.getMaxScaleOnAxis()
+  const at = new THREE.Vector3().setFromMatrixPosition(local)
+  const marked = !!mesh.geometry.attributes.spin
+  const turns = bike ? marked : !STILL.test(original.name)
+  const tyre = /^(rubber|tire)/.test(original.name) // its tread may stick out; anything else that far out is a fender
+  const wheels = spots.wheels.map(([z, r, half, x]) => ({ value: [new THREE.Vector4((z - at.z) / size, (r - at.y) / size, (r * (tyre ? 1.15 : 0.99)) / size, (half + (tyre ? 0.05 : 0)) / size), x / size] as const }))
+  m.onBeforeCompile = (s, renderer) => {
+    original.onBeforeCompile(s, renderer)
+    Object.assign(s.uniforms, u, {
+      wheelF: { value: wheels[0].value[0] }, wheelR: { value: wheels[1].value[0] }, trackX: { value: new THREE.Vector3(wheels[0].value[1], wheels[1].value[1], at.x / size) }, sill: { value: new THREE.Vector3(0, (0.35 - at.y) / size, -at.z / size) },
+    })
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        ${marked ? 'attribute float spin;' : ''}
+        uniform vec4 wheelF, wheelR; uniform vec3 trackX, sill, roll, sway;
+        vec3 turnX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
+        vec3 turnY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
+        vec3 turnZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
+        vec3 hub; float wheel;
+        void findWheel(vec3 p) {
+          float x = p.x + trackX.z, side = x < 0.0 ? -1.0 : 1.0;
+          vec4 w = p.z > (wheelF.x + wheelR.x) * 0.5 ? wheelF : wheelR;
+          wheel = w == wheelF ? 1.0 : 2.0;
+          float middle = side * (wheel == 1.0 ? trackX.x : trackX.y);
+          hub = vec3(middle - trackX.z, w.y, w.x);
+          if (${marked ? 'spin < 0.5' : 'length(p.yz - w.yx) > w.z || abs(x - middle) > w.w'}) wheel = 0.0;
+        }
+        vec3 posed(vec3 v) {
+          ${turns ? 'if (wheel > 0.0) { v = turnX(v, wheel == 1.0 ? roll.x : roll.y); return wheel == 1.0 ? turnY(v, roll.z) : v; }' : ''}
+          return turnX(turnZ(v, sway.x), sway.y);
+        }`,
+      )
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfindWheel(position); objectNormal = posed(objectNormal);')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        findWheel(position);
+        { vec3 pivot = ${turns ? 'wheel > 0.0 ? hub : ' : ''}vec3(-trackX.z, sill.y, sill.z); transformed = posed(transformed - pivot) + pivot; }`,
+      )
+  }
+  const key = original.customProgramCacheKey()
+  m.customProgramCacheKey = () => `${key} rolling ${turns} ${marked}`
+  return m
+}
+
+/** Tells the shapes of a motorcycle which of their vertices turn: forks and chains reach into its wheels. */
+async function mark(meshes: THREE.Mesh[], id: string) {
+  if (meshes.some((m) => m.geometry.attributes.spin)) return // from an earlier drive
+  const r = await fetch(`${import.meta.env.BASE_URL}track/${id}.bin`)
+  if (!r.ok) throw new Error(`${r.status} for the wheels of ${id}`)
+  const bits = new Uint8Array(await r.arrayBuffer())
+  const count = meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0)
+  if (Math.ceil(count / 8) !== bits.length) return console.warn(`the wheels of ${id} do not match its model: run scripts/spots.mjs`)
+  let n = 0
+  for (const { geometry } of meshes) {
+    const spin = Uint8Array.from({ length: geometry.attributes.position.count }, () => (bits[n >> 3] >> (n++ & 7)) & 1)
+    if (spin.includes(1)) geometry.setAttribute('spin', new THREE.BufferAttribute(spin, 1))
+  }
+}
+
+function spot(colour: string) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  r.addColorStop(0, 'rgba(255,255,255,1)')
+  r.addColorStop(0.1, 'rgba(255,255,255,0.85)')
+  r.addColorStop(0.22, colour.replace('A', '0.34'))
+  r.addColorStop(0.5, colour.replace('A', '0.08'))
+  r.addColorStop(1, colour.replace('A', '0'))
+  g.fillStyle = r
+  g.fillRect(0, 0, 128, 128)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+/** The glow of the lamps, and what the headlamps throw on the floor. */
+class Lamps {
+  group = new THREE.Group()
+  on = 0 // from 0 to 1
+  brake = 0
+  private glows: { s: THREE.Sprite; ahead: number; size: number }[] = []
+  private pool: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+
+  constructor(spots: Spots, raise: (p: THREE.Vector3) => void) {
+    const [white, red] = [spot('rgba(200,224,255,A)'), spot('rgba(255,30,14,A)')]
+    spots.lamps.forEach(([x, y, z, size], i) => {
+      const ahead = i ? -1 : 1
+      for (const side of x ? [1, -1] : [1]) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: i ? red : white, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }))
+        s.position.set(x * side, y, z)
+        if (!i) raise(s.position)
+        s.position.z += ahead * 0.07
+        s.renderOrder = 4
+        this.glows.push({ s, ahead, size: 0.35 + size * (i ? 5 : 11) })
+        this.group.add(s)
+      }
+    })
+    const front = spots.lamps[0]
+    this.pool = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6, 7).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: spot('rgba(255,240,214,A)'), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }),
+    )
+    this.pool.position.set(0, 0.03, front[2] + 3.6)
+    this.pool.renderOrder = 3
+    this.group.add(this.pool)
+  }
+
+  update(camera: THREE.Camera, day: boolean) {
+    const eye = this.group.worldToLocal(camera.position.clone())
+    for (const { s, ahead, size } of this.glows) {
+      const to = eye.clone().sub(s.position).normalize()
+      const seen = THREE.MathUtils.smoothstep(to.z * ahead, -0.05, 0.6)
+      const power = ahead > 0 ? this.on * (day ? 0.8 : 1) : this.on * (0.4 + 0.6 * this.brake)
+      s.material.opacity = power * seen
+      s.visible = s.material.opacity > 0.01
+      s.scale.setScalar(size * (0.75 + 0.35 * power))
+    }
+    this.pool.material.opacity = this.on * (day ? 0 : 0.85)
+    this.pool.visible = !day && this.on > 0.01
+  }
+
+  dispose() {
+    for (const { s } of this.glows) {
+      s.material.map!.dispose()
+      s.material.dispose()
+    }
+    this.pool.material.map!.dispose()
+    this.pool.material.dispose()
+    this.pool.geometry.dispose()
+  }
+}
+
+/** One drive: out of the garage, round the track for as long as you like, and back. */
+export class Trip {
+  onTrack = false
+  auto = true
+  input: Input = { steer: 0, gas: 0, brake: 0 }
+  driver?: Driver
+  private track = new Track()
+  private ready = false
+  private failed = false
+  private age = 0
+  private rolled = 0 // metres driven in the garage
+  private pace = 0
+  private lit = 0 // seconds since the engine started
+  private dark = 0
+  private zoom = 0
+  private sunlit = 1
+  private lamps: Lamps
+  private uniforms = { roll: { value: new THREE.Vector3() }, sway: { value: new THREE.Vector3() } }
+  private looks = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>()
+  private place: THREE.Object3D // what stands in the garage and is moved
+  private home: THREE.Vector3
+  private rig = new THREE.Group() // what drives on the track
+  private lag = 0
+  private shake = 0
+  private swing = 0
+  private gone = false
+  private room: Showroom
+  private model: THREE.Object3D
+  private id: string
+  private spots: Spots
+  private machine: Machine
+  private tell: (stage: Stage) => void
+
+  constructor(room: Showroom, model: THREE.Object3D, id: string, spots: Spots, machine: Machine, raise: (p: THREE.Vector3) => void, tell: (stage: Stage) => void) {
+    this.room = room
+    this.model = model
+    this.id = id
+    this.spots = spots
+    this.machine = machine
+    this.tell = tell
+    this.place = model.parent!
+    this.home = this.place.position.clone()
+    this.lamps = new Lamps(spots, raise)
+    model.updateWorldMatrix(true, true)
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh || (mesh.material as THREE.Material).blending === THREE.MultiplyBlending) return
+      this.looks.set(mesh, mesh.material)
+    })
+    this.rig.rotation.order = 'YXZ'
+    tell('leaving')
+    void this.prepare()
+  }
+
+  /** Everything slow happens behind the closing doors: shaders for the turning wheels, then the track itself. */
+  private async prepare() {
+    const { renderer, scene, camera, mirror } = this.room.stage
+    try {
+      const mine = new Map<THREE.Mesh, THREE.Material>()
+      if (this.machine.bike) await mark([...this.looks.keys()], this.id)
+      if (this.gone) return
+      for (const mesh of this.looks.keys()) mine.set(mesh, rolling(mesh, this.spots, this.uniforms, this.model, this.machine.bike))
+      const put = () => mine.forEach((m, mesh) => (mesh.material = m))
+      const back = () => mine.forEach((_, mesh) => (mesh.material = this.looks.get(mesh)!))
+      // compileAsync looks at the materials at once, and only waits for the graphics chip afterwards
+      put()
+      const built = [renderer.compileAsync(this.model, camera, scene)]
+      renderer.setRenderTarget(mirror)
+      built.push(renderer.compileAsync(this.model, camera, scene))
+      renderer.setRenderTarget(null)
+      back()
+      await Promise.all(built)
+      if (this.gone) return mine.forEach((m) => m.dispose())
+      put()
+      this.model.add(this.lamps.group)
+      this.room.changed()
+      await this.track.load(renderer, this.room.stage.quality)
+      if (this.gone) return
+      await renderer.compileAsync(this.model, this.track.camera, this.track.scene)
+      this.driver = new Driver(this.track.layout, this.machine)
+      this.ready = true
+    } catch (e) {
+      console.error(e)
+      this.failed = true
+    }
+  }
+
+  /** In the garage: start the engine, light up, roll out. True while there is more to come, which is always. */
+  leave(dt: number, still: boolean) {
+    this.age += dt
+    const started = this.model.children.includes(this.lamps.group) && this.age > (still ? 0 : 0.75)
+    if (started) this.lit += dt
+    const t = this.lit
+    // the lamps flicker once as the engine catches, and the body shudders
+    this.lamps.on = t < 0.09 ? 0.55 : t < 0.2 ? 0.12 : THREE.MathUtils.smoothstep(t, 0.2, 0.55)
+    this.lamps.brake = t < 1.1 ? 1 : 0
+    const { bike } = this.machine
+    const shudder = Math.exp(-t * 3.2) * Math.min(1, t * 20) * (bike ? 0 : 1)
+    this.uniforms.sway.value.set(Math.sin(t * 46) * 0.006 * shudder, 0, 0)
+    if (t > 1 && !still) {
+      this.pace = Math.min(5.5, this.pace + dt * (0.6 + this.rolled * 0.9))
+      this.rolled += this.pace * dt
+      const yaw = this.place.rotation.y
+      this.place.position.set(this.home.x + Math.sin(yaw) * this.rolled, this.home.y, this.home.z + Math.cos(yaw) * this.rolled)
+      this.uniforms.sway.value.y = bike ? 0 : -0.011 * Math.min(1, this.pace) * Math.exp(-this.rolled * 0.5)
+      this.spin(this.pace * dt)
+    }
+    this.lamps.update(this.room.stage.camera, false)
+    if (!this.dark && (still ? t > 0.6 : this.rolled > 7.5)) {
+      this.dark = this.age
+      this.tell('dark')
+    }
+    if (this.failed && this.dark) {
+      this.failed = false
+      this.tell('failed')
+    }
+    if (this.dark && this.age - this.dark > 0.45 && this.ready) this.arrive(still)
+    return true
+  }
+
+  private spin(metres: number) {
+    const { roll } = this.uniforms
+    this.spots.wheels.forEach(([, r], i) => {
+      const a = roll.value.getComponent(i) + metres / r
+      roll.value.setComponent(i, a % (2 * Math.PI))
+    })
+  }
+
+  private arrive(still: boolean) {
+    this.onTrack = true
+    this.place.position.copy(this.home)
+    this.rig.add(this.model)
+    this.track.scene.add(this.rig)
+    this.model.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined
+      if (this.looks.has(o as THREE.Mesh) && m && !m.transparent) o.layers.enable(SHADOW)
+      o.layers.enable(0)
+    })
+    this.room.alone(true)
+    this.pace = 0
+    this.zoom = still ? ZOOM : 0
+    this.lag = this.driver!.heading
+    this.frame(1 / 60)
+    this.tell('track')
+  }
+
+  /** On the track: one picture. */
+  frame(dt: number) {
+    const { track, machine } = this
+    const driver = this.driver!
+    const { renderer, size } = this.room.stage
+    this.zoom += dt
+    const red = Math.min(5, Math.floor((this.zoom - LIGHTS) / 0.6) + 1)
+    const go = this.zoom > LIGHTS + 5 * 0.6 + 0.5
+    track.setLights(go ? 0 : Math.max(0, red))
+    const input = !go && this.auto ? { steer: 0, gas: 0, brake: 0 } : this.auto ? driver.auto() : this.input
+    // small steps, so that a late frame does not change the driving
+    for (let left = dt; left > 1e-6; left -= 1 / 120) driver.advance(Math.min(left, 1 / 120), input)
+    this.spin(driver.speed * dt)
+
+    const { rig, uniforms } = this
+    const side = driver.bend * driver.speed ** 2
+    rig.position.set(driver.x, driver.y, driver.z)
+    const ease = 1 - Math.exp(-dt * 7)
+    this.swing += (side - this.swing) * ease
+    const buzz = (driver.rough ? 0.012 : 0.0012) * Math.min(1, Math.abs(driver.speed) / 12)
+    const jitter = Math.sin(this.zoom * 61) * buzz
+    rig.rotation.set(-Math.atan(driver.slope), driver.heading, machine.bike ? -Math.atan(this.swing / 9.81) * 0.92 : 0)
+    uniforms.roll.value.z = machine.bike ? 0 : THREE.MathUtils.clamp(Math.atan(driver.bend * machine.base) * 1.25, -0.5, 0.5)
+    uniforms.sway.value.set(machine.bike ? 0 : this.swing * 0.0042 + jitter, machine.bike ? 0 : -THREE.MathUtils.clamp(driver.pull, -10, 6) * 0.0028 + jitter * 0.6, 0)
+    this.lamps.brake += ((input.brake > 0.05 && driver.speed > 0.5 ? 1 : 0) - this.lamps.brake) * (1 - Math.exp(-dt * 25))
+    this.lamps.on = 1
+
+    this.chase(dt)
+    rig.updateMatrixWorld(true)
+    this.lamps.update(track.camera, true)
+    this.sunlit += (track.sunAt(driver.x, driver.z) - this.sunlit) * (1 - Math.exp(-dt * 9))
+    track.follow(renderer, rig, this.sunlit)
+    const { camera } = track
+    camera.aspect = size.w / size.h
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    camera.userData.pixel = 2000 / (camera.projectionMatrix.elements[5] * renderer.domElement.height)
+    const { toneMappingExposure } = renderer
+    renderer.toneMappingExposure = 1.75
+    renderer.render(track.scene, camera)
+    renderer.toneMappingExposure = toneMappingExposure
+  }
+
+  /** The camera: down from the sky at first, then behind the vehicle. */
+  private chase(dt: number) {
+    const { track, machine } = this
+    const driver = this.driver!
+    const { camera } = track
+    const off = Math.atan2(Math.sin(driver.heading - this.lag), Math.cos(driver.heading - this.lag))
+    this.lag += off * (1 - Math.exp(-dt * 4.2))
+    const fast = Math.min(1, Math.abs(driver.speed) / 60)
+    const long = machine.base > 3 ? 1.22 : 1
+    const near = (machine.bike ? 4.6 : 7 * long) + 0.9 * fast
+    const t = Math.min(1, this.zoom / ZOOM)
+    const e = 1 - (1 - t) ** 3 * (1 + 3 * t * 0.35)
+    const dist = Math.exp(THREE.MathUtils.lerp(Math.log(210), Math.log(near), e))
+    const pitch = THREE.MathUtils.lerp(0.62, machine.bike ? 0.16 : 0.145, e ** 1.4)
+    const yaw = this.lag + Math.PI + 1.9 * (1 - e) ** 1.3
+    const aim = new THREE.Vector3(driver.x, driver.y + (machine.bike ? 0.85 : 0.78 * long), driver.z)
+    aim.x += Math.sin(driver.heading) * 0.8 * e
+    aim.z += Math.cos(driver.heading) * 0.8 * e
+    this.shake = Math.max(this.shake * Math.exp(-dt * 5), driver.bump, driver.rough ? 0.12 * fast : 0)
+    const quiver = (this.shake * 0.09 + fast * fast * 0.006) * e
+    camera.position.set(aim.x + Math.sin(yaw) * Math.cos(pitch) * dist, aim.y + Math.sin(pitch) * dist + Math.sin(this.zoom * 47) * quiver, aim.z + Math.cos(yaw) * Math.cos(pitch) * dist)
+    camera.position.x += Math.sin(this.zoom * 39) * quiver * 0.6
+    camera.up.set(0, 1, 0)
+    camera.lookAt(aim)
+    const { size } = this.room.stage
+    // wider on squarer screens, and with speed
+    const wide = Math.max(1, 1.9 / (size.w / size.h))
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(17.5 + 7 * fast)) * wide))
+    camera.near = dist > 40 ? 2 : 0.3
+  }
+
+  get speed() {
+    return this.driver?.speed ?? 0
+  }
+
+  /** Puts the vehicle back where it was. */
+  end(alive = true) {
+    this.gone = true
+    if (alive) {
+      this.model.remove(this.lamps.group)
+      this.place.position.copy(this.home)
+      this.place.add(this.model)
+      for (const [mesh, look] of this.looks) {
+        if (mesh.material !== look) (mesh.material as THREE.Material).dispose()
+        mesh.material = look
+        mesh.layers.set(0)
+      }
+    }
+    this.lamps.dispose()
+    this.track.dispose()
+    if (this.onTrack) this.room.alone(false)
+    this.room.changed()
+  }
+}

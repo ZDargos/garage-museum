@@ -1,15 +1,17 @@
 # Project status
 
-Updated 23 December 2026.
+Updated 24 December 2026.
 
 **Live:** https://zdargos.github.io/garage-museum/
 
-**Working:** all 41 vehicles as an installable web app, in three Forza-style garages chosen in Settings: a night garage and a warehouse, where the camera travels along one long row, and the original single showroom.
+**Working:** all 41 vehicles as an installable web app, in three Forza-style garages chosen in Settings: a night garage and a warehouse, where the camera travels along one long row, and the original single showroom. **Drive** takes any of them to a race track.
 
 ## Checked, on a PC browser at iPhone size (852 × 393 and 393 × 852)
 
 - Showroom, vehicle, reflections and shadow render without console errors
 - Drag, pinch, double-tap, tapping doors, lids and pop-up headlights open and shut on 16 cars, Inspect, tabs, settings and credits
+- Drive, in all three garages, in landscape and portrait: doors close, the vehicle lights up and leaves, autopilot, steering, gas and brake by touch and by keyboard, back to the same spot, a second trip without extra memory, and recovery when the graphics memory is lost on the track
+- All 41 vehicles drive a full lap on autopilot without leaving the road or touching a barrier (`node scripts/laps.mjs`, 70 to 91 seconds); lamps and turning wheels looked at on all 41
 - Portrait: the interface turns sideways and touch directions follow
 - Walking past all 41 vehicles twice leaves memory use unchanged; so does switching through them in the single showroom
 - Changing course midway, the short way round from 1 to 41, a vehicle that is not saved yet, and switching garages
@@ -19,7 +21,7 @@ Updated 23 December 2026.
 
 ## Not checked
 
-- **Frame rate on the iPhone itself.** The figures below come from a PC. If gliding is not smooth, Settings has Battery saver and the single showroom.
+- **Frame rate on the iPhone itself.** The figures below come from a PC. If gliding or driving is not smooth, Settings has Battery saver and the single showroom.
 
 ## Speed
 
@@ -49,9 +51,11 @@ Slowed four times there is one late frame (21 ms), at full speed none (worst 9 m
 - Until then, and in passing, a light 3D version stands there. All 41 stay in memory, about 97 MB, loaded in the first 3 seconds or so after opening.
 - Neither pixels nor shapes are kept in ordinary memory afterwards. When iOS clears the graphics memory, the vehicles are loaded again and the reflections rebuilt (tested by forcing it on a PC, in all three garages).
 
+- Driving, finished build at full speed: no late frame on the track, one of 50 ms just after the tap on Drive. With the processor slowed four times: still none on the track, about ten in the first 0.7 seconds after the tap, before the vehicle moves.
+
 ## Size
 
-About 132 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each, their light versions 0.8 MB on average. The walk-through garages keep about four full vehicles in memory (three on Battery saver), the single showroom one.
+About 140 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each, their light versions 0.8 MB on average. The walk-through garages keep about four full vehicles in memory (three on Battery saver), the single showroom one.
 
 ## Decisions
 
@@ -59,6 +63,7 @@ About 132 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB 
 - **The vehicle turns, the camera does not:** room light stays put, so reflections slide over the paint.
 - **Walk-through garages are one three-bay section, repeated:** 41 bays cost no more than three. Vehicles the camera flies past are light versions; full models load only around the selected one.
 - **Showroom light is baked in Blender:** realistic light at almost no cost to the phone.
+- **The race track's light is baked too,** and nothing on it moves but the vehicle, whose wheels, steering and lean are worked out on the graphics chip.
 - **Draws only while something moves:** a resting showroom uses next to no battery.
 - **Most vehicles are edited versions of close relatives** (the Sequoia was a Tundra, the Cobalt a Pontiac G5, several motorcycles are other makes; the Ninja H2 is only a stand-in): see `docs/ASSETS.md`.
 

@@ -14,7 +14,7 @@ No Mac, Xcode, developer account or renewals are involved. New versions arrive o
 
 ## Controls
 
-Drag to turn the vehicle, pinch to zoom, double-tap to reset. On 16 of the cars, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. If the phone's rotation is locked, the app turns itself sideways.
+Drag to turn the vehicle, pinch to zoom, double-tap to reset. On 16 of the cars, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. **Drive** starts the vehicle and takes it to the race track. If the phone's rotation is locked, the app turns itself sideways.
 
 ## Garages
 
@@ -22,6 +22,10 @@ Settings, Garage chooses between three:
 
 - **Night garage** and **Warehouse**: every vehicle is parked in one long row, and the camera travels to the one you select. The vehicles around the selected one are loaded in full; all others are there as lighter 3D versions.
 - **Single showroom**: the original, with one vehicle at a time.
+
+## Race track
+
+**Drive** closes whatever is open, switches the lights on and drives the vehicle out of the garage and onto the circuit, where it laps by itself. Slide the left thumb to steer and use the pedals on the right, and you are driving; **Autodrive** hands it back. On a PC: arrow keys or WASD, and Esc to leave. Power and weight come from each vehicle's specs, so they differ. There is no sound.
 
 ## Photos and videos
 
@@ -41,6 +45,12 @@ The version from before the speed work is under `before-speed`. Its models and c
 
 ```
 git checkout before-speed -- app
+```
+
+The app from before the race track is under `before-track`:
+
+```
+git checkout before-track -- app
 ```
 
 The vehicles from before they were corrected against photographs are under `before-accuracy`. To restore one, then publish:
@@ -71,7 +81,7 @@ This builds the app and pushes `app/dist` to the `gh-pages` branch, which GitHub
 
 ## Add a vehicle
 
-Create `app/src/vehicles/<id>/` with four files. Nothing needs registering, and no app code changes.
+Create `app/src/vehicles/<id>/` with these files. Nothing needs registering, and no app code changes.
 
 | File | What it is |
 | --- | --- |
@@ -80,8 +90,9 @@ Create `app/src/vehicles/<id>/` with four files. Nothing needs registering, and 
 | `shadow.webp` | The baked floor shadow, 8 × 8 m |
 | `light.glb` | A lighter version for the garages, made by `app/scripts/slim.mjs` |
 | `thumb.webp` | The picture in the strip |
+| `drive.json` | Where the wheels and lamps are, for driving. Run `node scripts/spots.mjs <id>` in `app/` after every change to the model; for motorcycles it also writes `public/track/<id>.bin`. Corrections go in `scripts/spots.json`. |
 
-The last three come from the Blender pipeline:
+The shadow, light version and picture come from the Blender pipeline:
 
 1. Put the downloaded original in `assets/original/` (it is not committed) and record it in `docs/ASSETS.md`.
 2. Write `blender/vehicles/<name>.py` with `build(root, materials)` that returns the objects: metres, Z up, front towards -Y. `toyota_sequoia_2003.py` is a full example; a model that is already good only needs scaling, centring and materials from the palette in `blender/vehicle.py`.
@@ -102,6 +113,8 @@ Ownership details and notes are plain text in `vehicle.json`. The site is public
 | `app/src/unpack.ts` | Worker that fetches and unpacks vehicles, so that loading never holds up the picture |
 | `app/src/gallery.ts`, `app/src/Media.tsx` | Photos and videos: keeping them on the device, and the Media tab |
 | `app/src/vehicles/` | One folder per vehicle |
+| `app/src/trip.ts`, `app/src/track.ts`, `app/src/driver.ts`, `app/src/Controls.tsx` | Driving: the trip out of the garage and back, the circuit, how vehicles move and the autopilot, the buttons |
+| `app/public/track/` | The circuit: drawn and lit by `blender/track.py` (jobs `layout`, `light`, `export`; trees by `blender/trees.py`), packed by `app/scripts/track.mjs`, its boards drawn by `app/scripts/signs.mjs`. `node scripts/laps.mjs` lets every vehicle drive a lap. |
 | `app/public/showroom/` | Baked single showroom, made by `blender/showroom.py` |
 | `app/public/night/`, `app/public/warehouse/` | Baked garages, made by `blender\build-garage.ps1 night` (or `warehouse`) |
 | `blender/` | Model and lighting scripts |

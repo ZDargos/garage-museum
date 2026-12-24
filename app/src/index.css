@@ -427,6 +427,120 @@ canvas:focus-visible {
   text-shadow: 0 1px 4px #000;
 }
 
+/* --- driving: everything makes way, then the controls come --- */
+.away .top {
+  transform: translateY(-101%);
+}
+.away .panel {
+  transform: translateX(101%);
+}
+.away .strip,
+.away .bar {
+  transform: translateY(calc(100% + 60px + var(--b)));
+}
+.bar {
+  transition: background 0.35s, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.controls {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  animation: come 0.8s 2.4s backwards;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+.controls button {
+  min-height: 44px;
+  background: rgb(14 15 16 / 0.62);
+  font-weight: 650;
+  touch-action: none;
+}
+.heads {
+  position: absolute;
+  top: calc(12px + var(--t));
+  left: var(--l);
+  right: var(--r);
+  display: flex;
+  justify-content: space-between;
+}
+.heads button {
+  padding: 0 16px;
+}
+.heads [aria-pressed='true'] {
+  background: var(--chalk);
+  color: #111;
+}
+.speed {
+  position: absolute;
+  bottom: calc(150px + var(--b));
+  right: calc(var(--r) + 10px);
+  font: 600 20px/1 var(--display);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+}
+.speed span {
+  display: inline-block;
+  min-width: 1.6em;
+  text-align: right;
+  font-size: 62px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.steer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42%;
+  height: 62%;
+  touch-action: none;
+}
+.steer .track {
+  position: absolute;
+  left: calc(var(--l) + 14px);
+  bottom: calc(44px + var(--b));
+  width: 188px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  background: rgb(14 15 16 / 0.5);
+}
+.steer i {
+  width: 60px;
+  height: 60px;
+  background: var(--chalk);
+}
+.steer > span {
+  position: absolute;
+  left: calc(var(--l) + 14px);
+  bottom: calc(16px + var(--b));
+  width: 188px;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+}
+.pedals {
+  position: absolute;
+  right: calc(var(--r) + 8px);
+  bottom: calc(16px + var(--b));
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+.controls .pedal {
+  width: 84px;
+  height: 84px;
+  font-size: 18px;
+}
+.controls .pedal.gas {
+  height: 124px;
+}
+.controls .pedal:active {
+  background: var(--chalk);
+  color: #111;
+}
+
 /* --- settings --- */
 .settings {
   position: absolute;

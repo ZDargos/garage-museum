@@ -16,6 +16,7 @@
 
 ## Done
 
+- [x] Race track: a Drive button, lights and drive-off, a circuit to drive on by hand or automatically (the version before is under the git tag `before-track`)
 - [x] Pop-up headlights on the MR2, as a trial for moving parts
 - [x] Doors, trunks, tailgates, hoods and pop-up headlights that open at a tap on 16 cars, closing when you leave the car
 - [x] All 41 full models compared with photographs and corrected (older versions kept under the git tag `before-accuracy`)

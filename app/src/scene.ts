@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import type { Machine } from './driver'
+import type { Spots, Stage, Trip } from './trip'
 import type { Picture, Unpacked } from './unpack'
 
 export type Quality = 'high' | 'saver'
@@ -155,10 +157,14 @@ type Part = { swing: string; hinge: number[]; axis: 'x' | 'y'; turn: number; pie
 const SWING = 0.7 // seconds
 const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) }
 
-function swing({ hinge: [x, y, z], axis, turn, pieces, at }: Part) {
+/** How a part has moved, at from 0 to 1. */
+function swung({ hinge: [x, y, z], axis, turn }: Part, at: number) {
   const m = new THREE.Matrix4().makeRotationAxis(AXES[axis], turn * THREE.MathUtils.smoothstep(at, 0, 1))
-  m.premultiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z))
-  for (const { o, closed } of pieces) o.matrix.multiplyMatrices(m, closed)
+  return m.premultiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z))
+}
+function swing(part: Part) {
+  const m = swung(part, part.at)
+  for (const { o, closed } of part.pieces) o.matrix.multiplyMatrices(m, closed)
 }
 
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
@@ -246,6 +252,7 @@ export class Showroom {
     tShadow: { value: null as THREE.Texture | null },
     screen: { value: new THREE.Vector2(1, 1) },
     carYaw: { value: 0 },
+    carAt: { value: new THREE.Vector2() },
     presence: { value: 0 },
   }
   protected now = { ...VIEW, dist: VIEW.dist + 1.6, inset: 0, lift: 0 }
@@ -280,6 +287,7 @@ export class Showroom {
     // the reflections in the paint were drawn, and the vehicles are not kept.
     canvas.addEventListener('webglcontextrestored', () => {
       if (this.gone) return
+      if (this.trip) this.tell?.('failed')
       if (this.sky) this.reflect(this.sky)
       this.mirrorKey = ''
       this.reload()
@@ -347,6 +355,7 @@ export class Showroom {
           varying vec3 vWorld;
           uniform sampler2D tShadow;
           uniform float carYaw, presence;
+          uniform vec2 carAt;
           ${MIRROR}`,
         )
         .replace(
@@ -354,7 +363,8 @@ export class Showroom {
           `#include <map_fragment>
           // the vehicle's baked shadow turns with it
           float cs = cos(carYaw), sn = sin(carYaw);
-          vec2 p = vec2(cs * vWorld.x - sn * vWorld.z, sn * vWorld.x + cs * vWorld.z);
+          vec2 at = vWorld.xz - carAt;
+          vec2 p = vec2(cs * at.x - sn * at.y, sn * at.x + cs * at.y);
           vec2 suv = p / ${SHADOW_SIZE.toFixed(1)} + 0.5;
           float inside = step(0.0, min(min(suv.x, suv.y), min(1.0 - suv.x, 1.0 - suv.y)));
           float shade = mix(1.0, texture2D(tShadow, suv).r, inside * presence);
@@ -502,6 +512,49 @@ export class Showroom {
     for (const p of this.parts) if (p.open) this.move(p, false)
   }
 
+  /** The drive to the race track, while there is one. */
+  trip?: Trip
+  private tell?: (stage: Stage) => void
+
+  /** Closes the selected vehicle, starts it and drives it off to the race track; tell hears how far it has got. */
+  async drive(id: string, spots: Spots, machine: Machine, tell: (stage: Stage) => void) {
+    const { Trip } = await import('./trip')
+    for (let i = 0; i < 100 && !this.selected && !this.gone; i++) await new Promise((r) => setTimeout(r, 100)) // still arriving
+    const { selected, parts, goal, home } = this
+    if (this.trip || this.gone || !selected) return tell('failed')
+    const lamps = parts.find((p) => p.swing === 'lamps')
+    for (const p of parts) if (p.open !== (p === lamps)) this.move(p, p === lamps) // pop-up headlamps rise with the lights
+    const yaw = this.row ? home.yaw : 0.75
+    Object.assign(goal, home, { yaw: yaw + Math.round((this.now.yaw - yaw) / (2 * Math.PI)) * 2 * Math.PI })
+    const raise = (p: THREE.Vector3) => {
+      if (lamps) p.applyMatrix4(swung(lamps, 1))
+    }
+    this.tell = tell
+    this.trip = new Trip(this, selected, id, spots, machine, raise, tell)
+    this.wake()
+  }
+
+  /** Back in the garage, where it stood. */
+  comeBack() {
+    this.trip?.end()
+    this.trip = undefined
+    this.close()
+    this.reset()
+    this.wake()
+  }
+
+  /** For the drive: what it draws with. */
+  get stage() {
+    const { renderer, scene, camera, mirror, quality, size } = this
+    return { renderer, scene, camera, mirror, quality, size }
+  }
+  /** Tells that a vehicle has gained or lost pieces. */
+  changed() {
+    this.mirrorKey = ''
+  }
+  /** Frees the memory of whatever is not driving, or brings it back. */
+  alone(_yes: boolean) {}
+
   /** A tap at a point of the canvas, in fractions from its top left; true when it hit something that reacts. */
   tap(x: number, y: number) {
     const { parts, selected } = this
@@ -609,8 +662,13 @@ export class Showroom {
   private frame = (t: number) => {
     const dt = this.last ? Math.min((t - this.last) / 1000, 0.05) : 1 / 60
     this.last = t
+    if (this.trip?.onTrack) {
+      this.trip.frame(dt)
+      this.raf = requestAnimationFrame(this.frame)
+      return
+    }
     const moving = this.advance(dt)
-    this.draw()
+    if (!this.trip?.onTrack) this.draw() // it may just have got there
     if (moving) this.raf = requestAnimationFrame(this.frame)
     else this.idle = true
   }
@@ -634,6 +692,7 @@ export class Showroom {
       if (part.at === Number(open)) this.swinging.delete(part)
       moving = true
     }
+    if (this.trip) moving = this.trip.leave(dt, this.still)
     return moving
   }
 
@@ -642,6 +701,7 @@ export class Showroom {
     const { yaw, pitch, dist, aim } = this.now
     this.car.rotation.y = yaw
     this.floorUniforms.carYaw.value = yaw
+    this.floorUniforms.carAt.value.set(this.car.position.x, this.car.position.z)
     this.target.set(0, aim, 0)
     this.camera.position.set(0, aim + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
   }
@@ -785,6 +845,7 @@ export class Showroom {
 
   dispose() {
     this.gone = true
+    this.trip?.end()
     cancelAnimationFrame(this.raf)
     this.loadId++
     this.clearCar()

@@ -193,6 +193,24 @@ On 24 December 2026 sixteen cars got doors, and where the model allows it a trun
 - Not opening, because the model's body is a single piece: Dakota, Ram, both older Mustangs, Celica, Eclipse, Cobalt, IS 250. Motorcycles have nothing to open.
 - Hoods open only on the Sequoia and the E320, the only models with an engine underneath. The hatches of the 3000GTs and the Z06 and the trunk of the 2024 Mustang stay shut.
 
+## Race track
+
+Made for this project (`blender/track.py`, `app/scripts/signs.mjs`): the circuit, buildings, grandstands, crowd, barriers, fences and light. It is not a copy of a real circuit, and every brand on the boards is invented.
+
+Taken from others, all under CC0 1.0 (free to use and share, no credit needed), downloaded 24 December 2026. Originals are in `assets/original/track/` (not committed).
+
+| Used for | Asset | Source |
+| --- | --- | --- |
+| Sky and the light it gives | Table Mountain 2 (Pure Sky) | https://polyhaven.com/a/table_mountain_2_puresky |
+| Road surface | Asphalt Track | https://polyhaven.com/a/asphalt_track |
+| Gravel traps | Sandy Gravel | https://polyhaven.com/a/sandy_gravel |
+| Grass | Grass004 | https://ambientcg.com/a/Grass004 |
+| Trees, photographed from the 3D models | Fir Tree 01, Jacaranda Tree, Tree Small 02 | https://polyhaven.com/a/fir_tree_01, https://polyhaven.com/a/jacaranda_tree, https://polyhaven.com/a/tree_small_02 |
+
+- Lamp positions are measured from the models where they have separate lenses and set by eye elsewhere (`app/scripts/spots.json`).
+- Wheels that stand still while driving, because the model has them in one piece with the fork or frame: both on the ZX-9R, the rims on the Ninja 500 and ZX-10R (their tyres turn). The ZX-12R's front wheel has a hole under its fender, so it stands still too.
+- Speed and grip are a simple model fed with each vehicle's power and weight, not a simulation of the real vehicle.
+
 ## Garages
 
 The single showroom (`blender/showroom.py`), the night garage and the warehouse (`blender/garage.py`) were made from scratch for this project, including their textures, lighting and wall art. No outside assets. The tyre treads and alloy wheels standing around in both garages are the ones made for the vehicles (`blender/wheels.py`); the dust sheets come from a cloth simulation. The night garage and warehouse take their mood from two Forza screenshots the owner supplied; nothing was copied out of those games.
