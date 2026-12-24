@@ -93,6 +93,7 @@ Ownership details and notes are plain text in `vehicle.json`. The site is public
 | `app/` | The web app |
 | `app/src/scene.ts` | Showroom rendering: camera, floor reflections, materials, quality levels |
 | `app/src/garage.ts` | The two walk-through garages: gliding, loading and unloading vehicles |
+| `app/src/unpack.ts` | Worker that fetches and unpacks vehicles, so that loading never holds up the picture |
 | `app/src/gallery.ts`, `app/src/Media.tsx` | Photos and videos: keeping them on the device, and the Media tab |
 | `app/src/vehicles/` | One folder per vehicle |
 | `app/public/showroom/` | Baked single showroom, made by `blender/showroom.py` |

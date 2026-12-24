@@ -2,14 +2,59 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import type { Picture, Unpacked } from './unpack'
 
 export type Quality = 'high' | 'saver'
 export type VehicleAssets = { model: string; shadow: string; yaw?: number; dist?: number; aim?: number }
 
 const base = import.meta.env.BASE_URL + 'showroom/'
-MeshoptDecoder.useWorkers?.(2) // unpacks models off the main thread, so loading does not stall the picture
 export const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const bitmaps = new THREE.ImageBitmapLoader()
+
+// Vehicles are unpacked in a worker (unpack.ts), so that loading one never holds up the picture.
+const worker = new Worker(new URL('./unpack.ts', import.meta.url), { type: 'module' })
+const waiting = new Map<number, { resolve: (u: Unpacked) => void; reject: (e: Error) => void }>()
+let calls = 0
+worker.onmessage = ({ data: { id, done, error } }) => {
+  if (done) waiting.get(id)!.resolve(done)
+  else waiting.get(id)!.reject(new Error(error))
+  waiting.delete(id)
+}
+worker.onerror = (e) => {
+  for (const w of waiting.values()) w.reject(new Error(e.message))
+  waiting.clear()
+}
+function unpack(v: VehicleAssets) {
+  const full = (url: string) => new URL(url, location.href).href
+  return new Promise<Unpacked>((resolve, reject) => {
+    waiting.set(++calls, { resolve, reject })
+    worker.postMessage({ id: calls, model: full(v.model), shadow: full(v.shadow) })
+  })
+}
+
+/** Builds a vehicle from what the worker unpacked. */
+const assembler = new GLTFLoader().register((parser) => {
+  const { views, pictures } = (parser.json as { unpacked: Unpacked }).unpacked
+  const made: THREE.Texture[] = []
+  Object.assign(parser, {
+    loadBufferView: async (i: number) => views[i],
+    loadImageSource: async (i: number) => (made[i] = made[i]?.clone() ?? empty(pictures[i])),
+  })
+  return { name: 'unpacked' }
+})
+
+/** A texture without its pixels; Showroom.deliver sends those in portions. */
+function empty(p: Picture) {
+  const t: THREE.Texture = new THREE.DataTexture(null, p.width, p.height)
+  t.source.data = p
+  t.source.dataReady = false
+  t.needsUpdate = true
+  return t
+}
+
+let line = Promise.resolve()
+/** Waits for a frame that nothing else is waiting for: whatever loads, each frame does one portion of it. */
+const turn = () => (line = line.then(() => new Promise((r) => requestAnimationFrame(() => r()))))
 
 export const PROFILE = {
   high: { ratio: 2, mirror: 0.5, aniso: 8 },
@@ -95,9 +140,10 @@ function useLevels(mesh: THREE.Mesh) {
 
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
 export async function loadVehicle(v: VehicleAssets, aniso: number) {
-  const [model, shadow] = await Promise.all([gltf.loadAsync(v.model), picture(v.shadow)])
-  shadow.generateMipmaps = false
-  shadow.minFilter = THREE.LinearFilter
+  const unpacked = await unpack(v)
+  const model = await assembler.parseAsync({ ...unpacked.json, unpacked } as never, '')
+  const shadow = empty(unpacked.shadow)
+  shadow.magFilter = shadow.minFilter = THREE.LinearFilter
   model.scene.traverse((o) => {
     o.updateMatrix()
     o.matrixAutoUpdate = false // nothing moves inside a vehicle
@@ -129,6 +175,9 @@ export const MIRROR = `
     }
     return sum / 1.2;
   }`
+
+const PLAIN = new THREE.MeshBasicMaterial()
+const SPOT = new THREE.WebGLRenderTarget(1, 1)
 
 /** What a pass draws. Everything is on EVERY; the rest matters only while the camera stands still. */
 const LAYER = { mirrorRest: 0, mirrorMoving: 1, floor: 2, rest: 3, moving: 4 }
@@ -195,11 +244,22 @@ export class Showroom {
     this.backdrop.renderOrder = 9
     this.backdrop.frustumCulled = false
     this.scene.add(this.backdrop)
-    // iOS drops the GL context when the app is backgrounded for long; three restores it, we just redraw.
+    // iOS drops the GL context when the app is backgrounded for long. Three sends again what it still has;
+    // the reflections in the paint were drawn, and the vehicles' pictures are not kept.
     canvas.addEventListener('webglcontextrestored', () => {
+      if (this.gone) return
+      if (this.sky) this.reflect(this.sky)
       this.mirrorKey = ''
+      this.reload()
       this.wake()
     })
+  }
+
+  private sky?: THREE.DataTexture
+  private shown?: VehicleAssets
+  /** Brings the vehicles back after the graphics chip has lost them. */
+  protected reload() {
+    if (this.shown) void this.show(this.shown, 0).catch(() => {})
   }
 
   protected gone = false // disposed while still loading: must not touch the canvas again, its successor may be using it
@@ -230,6 +290,7 @@ export class Showroom {
   }
 
   protected reflect(hdr: THREE.DataTexture) {
+    this.sky = hdr
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     hdr.mapping = THREE.EquirectangularReflectionMapping
     this.scene.environment = pmrem.fromEquirectangular(hdr).texture
@@ -276,8 +337,11 @@ export class Showroom {
   /** Loads one vehicle and frees the previous one, so only the selected model is ever in memory. */
   async show(v: VehicleAssets, _index: number) {
     const id = ++this.loadId
+    this.shown = v
     const { model, shadow } = await loadVehicle(v, PROFILE[this.quality].aniso)
-    if (id !== this.loadId) {
+    const stale = () => id !== this.loadId
+    await this.deliver(model, [shadow], stale, true)
+    if (stale()) {
       shadow.dispose()
       return dispose(model)
     }
@@ -290,18 +354,61 @@ export class Showroom {
     this.home = { ...VIEW, yaw, dist, aim }
     Object.assign(this.now, { yaw: yaw - 0.7, dist: dist * 1.13, aim })
     Object.assign(this.goal, this.home)
-    await this.prepare(this.scene)
+    await Promise.all([this.prepare(this.scene, null), this.prepare(this.scene, this.mirror)])
     this.wake()
   }
 
   /** Builds the shaders in the background; the mirrored view needs its own, and would otherwise stall the first frame. */
-  protected async prepare(root: THREE.Object3D) {
-    for (const target of [null, this.mirror]) {
-      this.renderer.setRenderTarget(target)
-      const built = this.renderer.compileAsync(root, this.camera, this.scene)
-      this.renderer.setRenderTarget(null)
-      await built
+  private async prepare(root: THREE.Object3D, target: THREE.WebGLRenderTarget | null) {
+    this.renderer.setRenderTarget(target)
+    const built = this.renderer.compileAsync(root, this.camera, this.scene)
+    this.renderer.setRenderTarget(null)
+    await built
+  }
+
+  /** Hands a vehicle to the graphics chip in small portions, one per frame, so that no frame runs late. */
+  protected async deliver(model: THREE.Object3D, more: THREE.Texture[], stale: () => boolean, hidden = false) {
+    const { renderer } = this
+    const jobs: (() => void)[] = []
+    const built: Promise<void>[] = [] // shaders, made in the background
+    const textures = new Set(more)
+    const plain = new THREE.Scene()
+    model.traverse((o) => {
+      const { isMesh, geometry, material } = o as THREE.Mesh
+      if (!isMesh) return
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value)
+      for (const target of [null, this.mirror]) jobs.push(() => built.push(this.prepare(o, target)))
+      // drawing a single triangle of it sends the whole shape
+      jobs.push(() => {
+        const part = new THREE.Mesh(geometry, PLAIN)
+        part.frustumCulled = false
+        plain.clear().add(part)
+        geometry.setDrawRange(0, 3)
+        renderer.setRenderTarget(SPOT)
+        renderer.render(plain, this.camera)
+        renderer.setRenderTarget(null)
+        geometry.setDrawRange(0, Infinity)
+      })
+    })
+    for (const t of textures) {
+      const { width, height, rows, strips } = t.source.data as Picture
+      const { generateMipmaps } = t
+      jobs.push(() => renderer.initTexture(t))
+      strips.forEach((s, i) =>
+        jobs.push(() => {
+          const strip = s instanceof Uint8Array ? new THREE.DataTexture(s, width, Math.min(rows, height - i * rows)) : new THREE.Texture(s)
+          t.generateMipmaps = generateMipmaps && i === strips.length - 1
+          renderer.copyTextureToTexture(strip, t, null, new THREE.Vector2(0, i * rows))
+        }),
+      )
+      jobs.push(() => (t.source.data = { width, height })) // the chip has them now
     }
+    for (const [i, job] of jobs.entries()) {
+      if (!hidden || i % 8 === 0) await turn()
+      if (stale()) return
+      job()
+    }
+    await Promise.all(built)
   }
 
   private clearCar() {
@@ -376,12 +483,12 @@ export class Showroom {
   wake() {
     if (!this.idle) return
     this.idle = false
-    this.last = performance.now()
+    this.last = 0
     this.raf = requestAnimationFrame(this.frame)
   }
 
   private frame = (t: number) => {
-    const dt = Math.min((t - this.last) / 1000, 0.05)
+    const dt = this.last ? Math.min((t - this.last) / 1000, 0.05) : 1 / 60
     this.last = t
     const moving = this.advance(dt)
     this.draw()

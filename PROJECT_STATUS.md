@@ -34,6 +34,19 @@ Measured on a PC with the graphics card switched off, so that all work shows; ni
 - While a vehicle turns, only that vehicle and the floor are drawn; drawing just those two and nothing else takes 59 ms, so nothing is left to skip.
 - Up close the original surface is drawn. From further away a coarser one is used, at most about 0.4 pixel off, stricter still in how it reflects.
 
+Late frames (over 17.5 ms) while switching, on the same PC with its processor slowed six times, night garage:
+
+| | Before | Now |
+|---|---|---|
+| 6 steady taps on Next | 27, worst 108 ms | 14, worst 54 ms |
+| 8 rapid taps | 31, worst 87 ms | 12, worst 29 ms |
+| 6 long jumps, three to the heaviest vehicles | 102, worst 213 ms | 14, worst 33 ms |
+
+Slowed four times there is one late frame (21 ms), at full speed none (worst 9 ms, warehouse).
+
+- Vehicles are fetched and unpacked in a worker, then sent to the graphics chip in portions of at most 1 MB of pixels, or one part of the shape, per frame.
+- Their pixels are not kept afterwards. When iOS clears the graphics memory, the vehicles are loaded again and the reflections rebuilt (tested by forcing it on a PC, in all three garages).
+
 ## Size
 
 About 100 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each. The walk-through garages keep about four vehicles in memory (three on Battery saver), the single showroom one.

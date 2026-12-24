@@ -55,6 +55,7 @@ const ids = await run(`(async () => {
   s.renderer.setPixelRatio(1); s.renderer.setSize(${W * 2}, ${H * 2}, false)
   window.card = async (i) => {
     const { model } = await loadVehicle(list[i] && { model: list[i].modelUrl, shadow: list[i].shadowUrl }, 8)
+    await s.deliver(model, [], () => false, true)
     spin.rotation.y = YAW; spin.add(model)
     const shots = [0x000000, 0xffffff].map((c) => { s.renderer.setClearColor(c, 1); s.renderer.render(s.scene, cam); return s.renderer.domElement.toDataURL('image/png') })
     spin.remove(model); dispose(model)

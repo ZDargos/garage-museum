@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Media, Viewer } from './Media'
 import { Garage, STYLES, type Style } from './garage'
 import { Showroom, type Quality } from './scene'
@@ -250,16 +250,7 @@ export default function App() {
 
       <nav className="strip" aria-label="Collection" inert={inspect}>
         {vehicles.map((v, i) => (
-          <button
-            key={v.id}
-            className="tile"
-            aria-current={i === index}
-            aria-label={`${v.year} ${v.make} ${v.model}`}
-            ref={i === index ? centre : undefined}
-            onClick={() => setIndex(i)}
-          >
-            <img src={v.thumbUrl} alt="" draggable={false} />
-          </button>
+          <Tile key={v.id} v={v} i={i} current={i === index} select={setIndex} />
         ))}
         {Array.from({ length: Math.max(0, 6 - vehicles.length) }, (_, i) => (
           <div key={i} className="tile bay">
@@ -293,6 +284,13 @@ export default function App() {
     </div>
   )
 }
+
+/** Remembered, so that a tap redraws only the two tiles that change while the camera sets off. */
+const Tile = memo(({ v, i, current, select }: { v: Vehicle; i: number; current: boolean; select: (i: number) => void }) => (
+  <button className="tile" aria-current={current} aria-label={`${v.year} ${v.make} ${v.model}`} ref={current ? centre : undefined} onClick={() => select(i)}>
+    <img src={v.thumbUrl} alt="" draggable={false} />
+  </button>
+))
 
 function Specs({ car }: { car: Vehicle }) {
   return (

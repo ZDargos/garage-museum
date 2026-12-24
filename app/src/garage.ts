@@ -33,6 +33,7 @@ export class Garage extends Showroom {
   private x = 0
   private speed = 0
   private pictures?: THREE.Texture
+  private parked = false // a vehicle has arrived and the curtain is open
   private style: Style
   private list: Entry[]
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -159,6 +160,7 @@ export class Garage extends Showroom {
   }
 
   private async fetch(slot: number, bay: Bay) {
+    const first = !this.parked
     const { model, shadow } = await loadVehicle(this.list[mod(slot, this.list.length)], PROFILE[this.quality].aniso)
     shadow.colorSpace = THREE.SRGBColorSpace
     const patch = new THREE.Mesh(
@@ -170,16 +172,9 @@ export class Garage extends Showroom {
     patch.position.y = 0.004
     model.add(patch)
     const gone = () => this.bays.get(slot) !== bay
-    if (!gone()) {
-      await this.prepare(model)
-      // one texture per frame, so that no single frame stalls
-      for (const t of texturesOf(model)) {
-        if (gone()) break
-        this.renderer.initTexture(t)
-        await new Promise(requestAnimationFrame)
-      }
-    }
+    await this.deliver(model, [], gone, first)
     if (gone()) return dispose(model)
+    this.parked = true
     bay.model = model
     bay.spin.add(model)
     if (bay.card) bay.card.visible = false
@@ -215,10 +210,19 @@ export class Garage extends Showroom {
 
   private async fill(slot: number) {
     for (const s of this.wanted) {
-      while (slot === this.slot && Math.abs(s - slot) > 1 && Math.abs(this.x - slot * PITCH) > 0.2) await new Promise((r) => setTimeout(r, 100))
       if (slot !== this.slot) return
       await this.load(s).catch(() => {}) // offline and not saved yet: its picture stays
     }
+  }
+
+  protected reload() {
+    if (!this.bays.size) return
+    for (const [s, bay] of this.bays) this.clear(s, bay)
+    const { slot } = this
+    this.load(slot).then(
+      () => this.fill(slot),
+      () => {},
+    )
   }
 
   protected advance(dt: number) {
@@ -287,15 +291,6 @@ export class Garage extends Showroom {
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
-
-function texturesOf(root: THREE.Object3D) {
-  const found = new Set<THREE.Texture>()
-  root.traverse((o) => {
-    const m = (o as THREE.Mesh).material
-    if (m) for (const value of Object.values(m)) if (value instanceof THREE.Texture) found.add(value)
-  })
-  return found
-}
 
 /** Light scattered around a lamp. */
 function softSpot() {
