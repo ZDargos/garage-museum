@@ -30,11 +30,11 @@ async function keyFrom(passcode, salt, iterations) {
 
 /** Hides what is typed unless `show`. */
 function ask(question, show) {
-  process.stdout.write(question)
+  if (!show) process.stdout.write(question)
   const quiet = new Writable({ write: (_c, _e, done) => done() })
   const line = createInterface({ input: process.stdin, output: show ? process.stdout : quiet, terminal: process.stdin.isTTY })
   return new Promise((done) =>
-    line.question('', (text) => {
+    line.question(show ? question : '', (text) => {
       line.close()
       if (!show) console.log()
       done(text.trim())
