@@ -157,14 +157,10 @@ type Part = { swing: string; hinge: number[]; axis: 'x' | 'y'; turn: number; pie
 const SWING = 0.7 // seconds
 const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) }
 
-/** How a part has moved, at from 0 to 1. */
-function swung({ hinge: [x, y, z], axis, turn }: Part, at: number) {
+function swing({ hinge: [x, y, z], axis, turn, pieces, at }: Part) {
   const m = new THREE.Matrix4().makeRotationAxis(AXES[axis], turn * THREE.MathUtils.smoothstep(at, 0, 1))
-  return m.premultiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z))
-}
-function swing(part: Part) {
-  const m = swung(part, part.at)
-  for (const { o, closed } of part.pieces) o.matrix.multiplyMatrices(m, closed)
+  m.premultiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z))
+  for (const { o, closed } of pieces) o.matrix.multiplyMatrices(m, closed)
 }
 
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
@@ -526,11 +522,8 @@ export class Showroom {
     for (const p of parts) if (p.open !== (p === lamps)) this.move(p, p === lamps) // pop-up headlamps rise with the lights
     const yaw = this.row ? home.yaw : 0.75
     Object.assign(goal, home, { yaw: yaw + Math.round((this.now.yaw - yaw) / (2 * Math.PI)) * 2 * Math.PI })
-    const raise = (p: THREE.Vector3) => {
-      if (lamps) p.applyMatrix4(swung(lamps, 1))
-    }
     this.tell = tell
-    this.trip = new Trip(this, selected, id, spots, machine, raise, tell)
+    this.trip = new Trip(this, selected, id, spots, machine, tell)
     this.wake()
   }
 

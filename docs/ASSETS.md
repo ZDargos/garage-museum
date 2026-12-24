@@ -207,7 +207,7 @@ Taken from others, all under CC0 1.0 (free to use and share, no credit needed), 
 | Grass | Grass004 | https://ambientcg.com/a/Grass004 |
 | Trees, photographed from the 3D models | Fir Tree 01, Jacaranda Tree, Tree Small 02 | https://polyhaven.com/a/fir_tree_01, https://polyhaven.com/a/jacaranda_tree, https://polyhaven.com/a/tree_small_02 |
 
-- Lamp positions are measured from the models where they have separate lenses and set by eye elsewhere (`app/scripts/spots.json`).
+- Lamp positions are measured on the models; where a model has no separate lens, their height and distance from the middle were read off a picture with a grid (`app/scripts/spots.json`).
 - Wheels that stand still while driving, because the model has them in one piece with the fork or frame: both on the ZX-9R, the rims on the Ninja 500 and ZX-10R (their tyres turn). The ZX-12R's front wheel has a hole under its fender, so it stands still too.
 - Speed and grip are a simple model fed with each vehicle's power and weight, not a simulation of the real vehicle.
 

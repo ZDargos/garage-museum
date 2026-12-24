@@ -104,15 +104,13 @@ class Lamps {
   private glows: { s: THREE.Sprite; ahead: number; size: number }[] = []
   private pool: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
 
-  constructor(spots: Spots, raise: (p: THREE.Vector3) => void) {
+  constructor(spots: Spots) {
     const [white, red] = [spot('rgba(200,224,255,A)'), spot('rgba(255,30,14,A)')]
-    spots.lamps.forEach(([x, y, z, size], i) => {
+    spots.lamps.forEach(([x, y, z, size, left = -x], i) => {
       const ahead = i ? -1 : 1
-      for (const side of x ? [1, -1] : [1]) {
+      for (const at of new Set([x, left || 0])) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: i ? red : white, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }))
-        s.position.set(x * side, y, z)
-        if (!i) raise(s.position)
-        s.position.z += ahead * 0.07
+        s.position.set(at, y, z + ahead * 0.08)
         s.renderOrder = 4
         this.glows.push({ s, ahead, size: 0.35 + size * (i ? 5 : 11) })
         this.group.add(s)
@@ -186,7 +184,7 @@ export class Trip {
   private machine: Machine
   private tell: (stage: Stage) => void
 
-  constructor(room: Showroom, model: THREE.Object3D, id: string, spots: Spots, machine: Machine, raise: (p: THREE.Vector3) => void, tell: (stage: Stage) => void) {
+  constructor(room: Showroom, model: THREE.Object3D, id: string, spots: Spots, machine: Machine, tell: (stage: Stage) => void) {
     this.room = room
     this.model = model
     this.id = id
@@ -195,7 +193,7 @@ export class Trip {
     this.tell = tell
     this.place = model.parent!
     this.home = this.place.position.clone()
-    this.lamps = new Lamps(spots, raise)
+    this.lamps = new Lamps(spots)
     model.updateWorldMatrix(true, true)
     model.traverse((o) => {
       const mesh = o as THREE.Mesh

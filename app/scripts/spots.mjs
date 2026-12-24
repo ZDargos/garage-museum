@@ -1,8 +1,9 @@
 // Finds where the wheels and lamps of every vehicle are, so that it can be driven, and writes src/vehicles/<id>/drive.json:
 //   wheels: [z, radius, half width, x] per axle, front first (x is 0 on a motorcycle)
-//   lamps:  [x, y, z, size] of the right headlamp and the right tail lamp, in metres (x is 0 for a single one in the middle)
+//   lamps:  [x, y, z, size] of the right headlamp and the right tail lamp, in metres (x is 0 for a single one in the middle; a fifth number is
+//           the x of the left one where it is no mirror image). Pop-up headlamps count as raised.
 // For motorcycles also public/track/<id>.bin: one bit per vertex, in the order of the model, set for what turns with a wheel.
-// node scripts/spots.mjs [id ...]        FIX holds what the shapes alone do not tell; still lists wheels with a hole that only their fender hides
+// node scripts/spots.mjs [id ...]        FIX holds what the shapes alone do not tell, z of a lamp always comes from the shape; still lists wheels with a hole that only their fender hides
 import fs from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -13,6 +14,23 @@ const FIX = JSON.parse(fs.readFileSync(new URL('./spots.json', import.meta.url),
 const only = process.argv.slice(2)
 const mid = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]
 const round = (v) => v.map((n) => Math.round(n * 1000) / 1000)
+
+/** Where a straight line along the vehicle, from outside, first meets it at x, y; end is 1 from the front, -1 from behind. */
+function surface(shapes, x, y, end) {
+  let z = null
+  for (const { points, index } of shapes)
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [points[index[i]], points[index[i + 1]], points[index[i + 2]]]
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+      if (!d) continue
+      const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d
+      const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d
+      if (u < 0 || v < 0 || u + v > 1) continue
+      const hit = u * a[2] + v * b[2] + (1 - u - v) * c[2]
+      if (z === null || hit * end > z * end) z = hit
+    }
+  return z
+}
 
 /** The loose pieces of a shape: lists of vertex numbers, joined where triangles or positions meet. */
 function pieces(points, index) {
@@ -73,6 +91,7 @@ for (const id of fs.readdirSync('src/vehicles')) {
   const by = {}
   const all = [Infinity, -Infinity]
   const shapes = []
+  const raised = []
   for (const node of doc.getRoot().listNodes())
     for (const p of node.getMesh()?.listPrimitives() ?? []) {
       const list = (by[p.getMaterial().getName()] ??= [])
@@ -80,9 +99,18 @@ for (const id of fs.readdirSync('src/vehicles')) {
       const m = node.getWorldMatrix()
       const e = []
       const from = list.length
+      const { swing, hinge, axis, turn } = { ...node.getParentNode()?.getExtras(), ...node.getExtras() }
+      const up = swing === 'lamps'
+      if (up && axis !== 'x') throw new Error(`${id}: lamps that turn about ${axis}`)
       for (let i = 0; i < a.getCount(); i++) {
         a.getElement(i, e)
         const v = [0, 1, 2].map((k) => m[k] * e[0] + m[4 + k] * e[1] + m[8 + k] * e[2] + m[12 + k])
+        if (up) {
+          const [y, z, c, s] = [v[1] - hinge[1], v[2] - hinge[2], Math.cos(turn), Math.sin(turn)]
+          v[1] = hinge[1] + c * y - s * z
+          v[2] = hinge[2] + s * y + c * z
+          if (/lens|reflector|glass|light/i.test(p.getMaterial().getName()) && v[0] > 0) raised.push(v)
+        }
         list.push(v)
         all[0] = Math.min(all[0], v[2])
         all[1] = Math.max(all[1], v[2])
@@ -124,7 +152,12 @@ for (const id of fs.readdirSync('src/vehicles')) {
   }
   const fix = FIX[id] ?? {}
   fix.wheels?.forEach((w, i) => w && (found.wheels[i] = w))
+  if (raised.length) {
+    const [[x0, x1], [y0, y1]] = [0, 1].map((k) => [Math.min(...raised.map((v) => v[k])), Math.max(...raised.map((v) => v[k]))])
+    found.lamps[0] = [(x0 + x1) / 2, (y0 + y1) / 2, 0, (y1 - y0) / 2]
+  }
   fix.lamps?.forEach((w, i) => w && (found.lamps[i] = w))
+  found.lamps = found.lamps.map((l, i) => l && round([l[0], l[1], surface(shapes, l[0], l[1], i ? -1 : 1) ?? l[2], Math.min(l[3], bike ? 0.09 : 0.2), ...l.slice(4)]))
   console.log(id.padEnd(31), JSON.stringify(found))
   if ([...found.wheels, ...found.lamps].includes(null)) console.log('  MISSING something: add it to scripts/spots.json')
   fs.writeFileSync(`src/vehicles/${id}/drive.json`, JSON.stringify(found) + '\n')
