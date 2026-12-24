@@ -9,7 +9,7 @@ export type VehicleAssets = { model: string; shadow: string; yaw?: number; dist?
 const base = import.meta.env.BASE_URL + 'showroom/'
 MeshoptDecoder.useWorkers?.(2) // unpacks models off the main thread, so loading does not stall the picture
 export const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-const textures = new THREE.TextureLoader()
+const bitmaps = new THREE.ImageBitmapLoader()
 
 export const PROFILE = {
   high: { ratio: 2, mirror: 0.5, aniso: 8 },
@@ -19,10 +19,17 @@ export const VIEW = { yaw: 0.92, pitch: 0.12, dist: 9.2, aim: 0.88 }
 const LIMIT = { pitch: [0.03, 0.42], dist: [0.46, 1.065] } // dist: times the starting distance
 export const SHADOW_SIZE = 8 // metres covered by a vehicle's baked floor shadow; must match blender/vehicle.py
 
-export async function bakedMap(url: string) {
-  const t = await textures.loadAsync(url)
-  t.colorSpace = THREE.SRGBColorSpace
+/** Unpacks a picture off the main thread; an ordinary image would be unpacked while it is sent to the graphics chip, and stall that frame. */
+async function picture(url: string) {
+  const t = new THREE.Texture(await bitmaps.loadAsync(url))
   t.flipY = false
+  t.needsUpdate = true
+  return t
+}
+
+export async function bakedMap(url: string) {
+  const t = await picture(url)
+  t.colorSpace = THREE.SRGBColorSpace
   return t
 }
 
@@ -61,15 +68,42 @@ function useGlassBlend(m: THREE.Material) {
   m.customProgramCacheKey = () => 'glass-blend'
 }
 
+/** Millimetres of error in the index lists that scripts/slim.mjs stores: seen from above the floor, then from below it. */
+const LEVELS = { above: [0, 1], below: [3] }
+const FINEST = 0.4 // pixels a surface may be off
+
+/** Before each pass, picks the coarsest list whose error stays below what a pixel can show. */
+function useLevels(mesh: THREE.Mesh) {
+  const { geometry } = mesh
+  const levels: number[] | undefined = geometry.userData.levels
+  if (!levels) return
+  const { center, radius } = geometry.boundingSphere!
+  const { above, below } = LEVELS
+  const middle = new THREE.Vector3()
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    middle.copy(center).applyMatrix4(mesh.matrixWorld)
+    const near = Math.max(0.5, middle.distanceTo(camera.position) - radius * mesh.matrixWorld.getMaxScaleOnAxis())
+    const allowed = near * (camera.userData.pixel ?? 0) * FINEST
+    const under = camera.position.y < 0
+    const errors = under ? below : above
+    const pick = Math.max(0, errors.findLastIndex((e) => e <= allowed)) + (under ? above.length : 0)
+    let start = 0
+    for (let i = 0; i < pick; i++) start += levels[i]
+    geometry.setDrawRange(start, levels[pick])
+  }
+}
+
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
 export async function loadVehicle(v: VehicleAssets, aniso: number) {
-  const [model, shadow] = await Promise.all([gltf.loadAsync(v.model), textures.loadAsync(v.shadow)])
-  shadow.flipY = false
+  const [model, shadow] = await Promise.all([gltf.loadAsync(v.model), picture(v.shadow)])
   shadow.generateMipmaps = false
   shadow.minFilter = THREE.LinearFilter
   model.scene.traverse((o) => {
+    o.updateMatrix()
+    o.matrixAutoUpdate = false // nothing moves inside a vehicle
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
+    useLevels(mesh)
     const m = mesh.material as THREE.MeshPhysicalMaterial
     if (m.map) m.map.anisotropy = aniso
     if (m.transparent) {
@@ -96,6 +130,10 @@ export const MIRROR = `
     return sum / 1.2;
   }`
 
+/** What a pass draws. Everything is on EVERY; the rest matters only while the camera stands still. */
+const LAYER = { mirrorRest: 0, mirrorMoving: 1, floor: 2, rest: 3, moving: 4 }
+const EVERY = [LAYER.mirrorRest, LAYER.mirrorMoving]
+
 export class Showroom {
   protected renderer: THREE.WebGLRenderer
   protected scene = new THREE.Scene()
@@ -106,7 +144,23 @@ export class Showroom {
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
   })
+  private rest = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) // the part of the mirrored view that stands still
+  private backdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { tRest: { value: new THREE.FramebufferTexture(4, 4) } },
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tRest; void main() { gl_FragColor = texelFetch(tRest, ivec2(gl_FragCoord.xy), 0); }',
+      transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+    }),
+  ) // the same for the picture itself
+  private restReady = false
+  private backdropReady = false
+  protected row = false // several vehicles in view, so that reusing what stands still pays off
+  protected mirrorKey = '' // what the last mirrored view showed; empty it when anything but a turning vehicle changes
   protected floor?: THREE.Object3D
+  private floorEnd = 0
+  private cover = { top: 0, bottom: 0 }
   private car = new THREE.Group()
   protected floorUniforms = {
     tMirror: { value: this.mirror.texture },
@@ -135,8 +189,17 @@ export class Showroom {
     this.renderer.toneMappingExposure = 1.15
     this.scene.background = new THREE.Color(0x050505)
     this.scene.add(this.car)
+    for (const l of EVERY) this.camera.layers.enable(l)
+    for (const l of EVERY) this.mirrorCam.layers.enable(l)
+    this.backdrop.layers.set(LAYER.floor)
+    this.backdrop.renderOrder = 9
+    this.backdrop.frustumCulled = false
+    this.scene.add(this.backdrop)
     // iOS drops the GL context when the app is backgrounded for long; three restores it, we just redraw.
-    canvas.addEventListener('webglcontextrestored', () => this.wake())
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.mirrorKey = ''
+      this.wake()
+    })
   }
 
   protected gone = false // disposed while still loading: must not touch the canvas again, its successor may be using it
@@ -222,12 +285,23 @@ export class Showroom {
     this.floorUniforms.tShadow.value = shadow
     this.floorUniforms.presence.value = 1
     this.car.add(model)
+    this.mirrorKey = ''
     const { yaw = VIEW.yaw, dist = VIEW.dist, aim = VIEW.aim } = v
     this.home = { ...VIEW, yaw, dist, aim }
     Object.assign(this.now, { yaw: yaw - 0.7, dist: dist * 1.13, aim })
     Object.assign(this.goal, this.home)
-    await this.renderer.compileAsync(this.scene, this.camera)
+    await this.prepare(this.scene)
     this.wake()
+  }
+
+  /** Builds the shaders in the background; the mirrored view needs its own, and would otherwise stall the first frame. */
+  protected async prepare(root: THREE.Object3D) {
+    for (const target of [null, this.mirror]) {
+      this.renderer.setRenderTarget(target)
+      const built = this.renderer.compileAsync(root, this.camera, this.scene)
+      this.renderer.setRenderTarget(null)
+      await built
+    }
   }
 
   private clearCar() {
@@ -264,6 +338,13 @@ export class Showroom {
     this.wake()
   }
 
+  /** Pixels at the top and bottom that lie behind solid bars and need no drawing. */
+  setCover(top: number, bottom: number) {
+    this.cover = { top, bottom }
+    this.mirrorKey = ''
+    this.wake()
+  }
+
   setQuality(q: Quality) {
     this.quality = q
     this.resize(this.size.w, this.size.h)
@@ -276,7 +357,15 @@ export class Showroom {
     this.renderer.setSize(w, h, false)
     const buf = this.renderer.getDrawingBufferSize(new THREE.Vector2())
     this.floorUniforms.screen.value.copy(buf)
-    this.mirror.setSize(Math.max(4, Math.round(buf.x * p.mirror)), Math.max(4, Math.round(buf.y * p.mirror)))
+    for (const t of [this.mirror, this.rest]) {
+      t.setSize(Math.max(4, Math.round(buf.x * p.mirror)), Math.max(4, Math.round(buf.y * p.mirror)))
+      t.scissorTest = true
+    }
+    const { tRest } = this.backdrop.material.uniforms
+    tRest.value.dispose()
+    tRest.value = new THREE.FramebufferTexture(buf.x, buf.y)
+    this.mirrorKey = ''
+    if (this.floor) this.floorEnd = new THREE.Box3().setFromObject(this.floor).min.z
     this.camera.aspect = w / h
     // on squarer screens widen the view so the whole vehicle still fits
     this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(14)) * Math.max(1, 2.1 / (w / h))))
@@ -307,8 +396,10 @@ export class Showroom {
     let moving = this.autoRotate
     for (const key of Object.keys(this.now) as (keyof typeof this.now)[]) {
       const d = this.goal[key] - this.now[key]
-      if (Math.abs(d) > 0.0004) moving = true
-      this.now[key] += d * k
+      if (Math.abs(d) > 0.0004) {
+        moving = true
+        this.now[key] += d * k
+      } else this.now[key] = this.goal[key]
     }
     return moving
   }
@@ -322,15 +413,107 @@ export class Showroom {
     this.camera.position.set(0, aim + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
   }
 
+  /** What may turn while the camera stands still. */
+  protected get turning(): THREE.Object3D[] {
+    return [this.car]
+  }
+
+  /** The highest row of the picture, counted from the bottom, in which the floor can show. */
+  private floorTop(height: number) {
+    let top = -1
+    const p = new THREE.Vector3()
+    for (let x = -30; x <= 30; x++) {
+      p.set(this.camera.position.x + x, 0, this.floorEnd).project(this.camera)
+      if (p.z < 1 && Math.abs(p.x) < 1.2) top = Math.max(top, p.y)
+    }
+    return (Math.min(top, 1) * 0.5 + 0.5) * height
+  }
+
+  /** While only a vehicle turns, everything else in the mirrored view is copied from the last time. */
+  private drawMirror() {
+    const { renderer, scene, mirrorCam, mirror, rest, turning } = this
+    const key = [...turning.map((o) => o.id), ...mirrorCam.matrixWorld.elements, ...mirrorCam.projectionMatrix.elements].join()
+    renderer.setRenderTarget(mirror)
+    if (key !== this.mirrorKey) {
+      this.mirrorKey = key
+      this.restReady = this.backdropReady = false
+      return renderer.render(scene, mirrorCam)
+    }
+    if (!this.restReady) {
+      const sort = (o: THREE.Object3D, moving: boolean) =>
+        o.traverse((c) => {
+          const m = (c as THREE.Mesh).material as THREE.Material | undefined
+          if (!m || c === this.backdrop) return
+          // see-through things come last, so in the mirror they are drawn anew every time
+          c.layers.set(moving || m.transparent ? LAYER.mirrorMoving : LAYER.mirrorRest)
+          c.layers.enable(m.blending === THREE.MultiplyBlending ? LAYER.floor : moving ? LAYER.moving : LAYER.rest)
+        })
+      sort(scene, false)
+      for (const o of turning) sort(o, true)
+      this.floor!.traverse((c) => c.layers.set(LAYER.floor))
+      for (const l of EVERY) this.floor!.traverse((c) => c.layers.enable(l))
+      mirrorCam.layers.set(LAYER.mirrorRest)
+      renderer.setRenderTarget(rest)
+      renderer.render(scene, mirrorCam)
+      renderer.setRenderTarget(mirror)
+      this.restReady = true
+    }
+    const gl = renderer.getContext() as WebGL2RenderingContext
+    const { __webglFramebuffer } = renderer.properties.get(rest) as { __webglFramebuffer: WebGLFramebuffer }
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, __webglFramebuffer)
+    gl.blitFramebuffer(0, 0, rest.width, rest.height, 0, 0, rest.width, rest.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST)
+    renderer.setRenderTarget(mirror)
+    mirrorCam.layers.set(LAYER.mirrorMoving)
+    this.over(mirrorCam)
+    for (const l of EVERY) mirrorCam.layers.enable(l)
+  }
+
+  /** Draws on top of what is there. */
+  private over(camera: THREE.Camera) {
+    const { renderer, scene } = this
+    const { background } = scene
+    scene.background = null
+    renderer.autoClear = false
+    renderer.render(scene, camera)
+    renderer.autoClear = true
+    scene.background = background
+  }
+
+  /**
+   * The same picture as drawing everything, while only one vehicle turns: the floor, then a copy of all that rests on it, then the vehicle.
+   * That order is safe because nothing stands between the camera and the vehicle it looks at, nor below the floor.
+   */
+  private drawTurning() {
+    const { renderer, scene, camera, backdrop } = this
+    if (!this.backdropReady) {
+      renderer.setClearAlpha(0)
+      renderer.clear()
+      camera.layers.set(LAYER.rest)
+      this.over(camera)
+      renderer.setClearAlpha(1)
+      renderer.copyFramebufferToTexture(backdrop.material.uniforms.tRest.value)
+      this.backdropReady = true
+    }
+    camera.layers.set(LAYER.floor)
+    renderer.render(scene, camera)
+    camera.layers.set(LAYER.moving)
+    this.over(camera)
+    for (const l of EVERY) camera.layers.enable(l)
+    camera.layers.disable(LAYER.moving)
+  }
+
   private draw() {
     const { inset, lift } = this.now
-    const { renderer, camera, mirrorCam, floor, target } = this
+    const { renderer, scene, camera, mirrorCam, mirror, rest, floor, target, cover, size } = this
+    const { x: width, y: height } = this.floorUniforms.screen.value
     this.pose()
     camera.lookAt(target)
     camera.updateProjectionMatrix()
     camera.projectionMatrix.elements[8] += inset * 2
     camera.projectionMatrix.elements[9] -= lift * 2
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+    camera.updateMatrixWorld()
+    camera.userData.pixel = 2000 / (camera.projectionMatrix.elements[5] * height) // millimetres one pixel covers, a metre away
 
     if (floor) {
       // The floor is y = 0, so its mirror image is just the view from below, flipped vertically in the shader.
@@ -341,13 +524,25 @@ export class Showroom {
       mirrorCam.projectionMatrix.copy(camera.projectionMatrix)
       mirrorCam.projectionMatrix.elements[9] *= -1
       mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
+      mirrorCam.updateMatrixWorld()
+      mirrorCam.userData.pixel = (camera.userData.pixel * height) / mirror.height
+      // only the rows that the floor shows, and what its blur reaches beyond them
+      const scale = mirror.height / height
+      const from = Math.max(0, Math.floor((height - this.floorTop(height) - 64) * scale))
+      const to = Math.min(mirror.height, Math.ceil((height - (cover.bottom * height) / size.h + 64) * scale))
+      for (const t of [mirror, rest]) t.scissor.set(0, from, mirror.width, Math.max(0, to - from))
       floor.visible = false
-      renderer.setRenderTarget(this.mirror)
-      renderer.render(this.scene, mirrorCam)
+      this.drawMirror()
       renderer.setRenderTarget(null)
       floor.visible = true
+      scene.matrixWorldAutoUpdate = false // just done
     }
-    renderer.render(this.scene, camera)
+    renderer.setScissorTest(cover.top + cover.bottom > 0)
+    renderer.setScissor(0, cover.bottom, width, size.h - cover.top - cover.bottom)
+    if (this.row && this.restReady && this.turning.length === 1) this.drawTurning()
+    else renderer.render(scene, camera)
+    renderer.setScissorTest(false)
+    scene.matrixWorldAutoUpdate = true
   }
 
   get stats() {
@@ -363,19 +558,19 @@ export class Showroom {
     dispose(this.scene)
     this.scene.environment?.dispose()
     this.mirror.dispose()
+    this.rest.dispose()
+    this.backdrop.material.uniforms.tRest.value.dispose()
     this.renderer.dispose()
     if (import.meta.env.PROD) this.renderer.forceContextLoss() // phones allow few contexts and free the memory late
   }
 }
 
+/** Frees the memory below root. Materials are not disposed: that would throw away their shaders, which the next vehicle needs again. */
 export function dispose(root: THREE.Object3D) {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
     mesh.geometry.dispose()
-    for (const m of [mesh.material].flat()) {
-      for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose()
-      m.dispose()
-    }
+    for (const m of [mesh.material].flat()) for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose()
   })
 }

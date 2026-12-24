@@ -24,4 +24,6 @@ node $cli webp "$out\$Folder.fit.glb" "$out\$Folder.webp.glb" --quality 88 | Out
 if ($LASTEXITCODE) { throw 'texture compression failed' }
 node $cli meshopt "$out\$Folder.webp.glb" "$root\app\src\vehicles\$Folder\model.glb" | Out-Null
 if ($LASTEXITCODE) { throw 'compression failed' }
+node "$root\app\scripts\slim.mjs" $Folder   # drops what is never seen, adds the levels of detail
+if ($LASTEXITCODE) { throw 'slimming failed' }
 Get-ChildItem "$root\app\src\vehicles\$Folder" | Select-Object Name, Length

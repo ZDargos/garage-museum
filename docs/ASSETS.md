@@ -75,7 +75,7 @@ What changed, and what is not exact:
 - **ZX-7R** (`kawasaki_zx7r_1999.py`): **a Honda VFR400R underneath**, scaled to the ZX-7R's wheelbase. Repainted, lettered, black wheels, new chain, silencer moved to the right. Fairing, frame and single-sided rear arm are the Honda's.
 - **Cobalt SS** (`chevrolet_cobalt_ss_2006.py`): **a Pontiac G5 underneath**, the Cobalt's twin. New grille, bowties and the tall supercharged wing, all by eye. Bumpers are the G5's. The source's cabin is crude, so the seats and dashboard are the S5's (number 18). The wheels were made for this project and are only similar to the Cobalt's.
 - **3000GT, beige** (`mitsubishi_3000gt_1991_beige.py`): the red VR-4 repainted, so it has the VR-4's bodywork. The list does not give its trim.
-- **IS 250** (`lexus_is250_2006.py`): new materials, tyres and brakes. The source has no cabin, so the seats and dashboard are the E320's (number 27).
+- **IS 250** (`lexus_is250_2006.py`): new materials, tyres and brakes. The source has no cabin, so the seats and dashboard are the E320's (number 27). The source has no cabin, so the seats and dashboard are the E320's (number 27).
 - **ZX-9R** (`kawasaki_zx9r_2001.py`): **a 2014 Honda VFR800F underneath**, so the shape is newer than a 2001 ZX-9R. Repainted, Honda markings removed, lettering added. The source page is tagged as made with AI.
 - **GTO** (`pontiac_gto_2005.py`): new materials and tyres. The wheels were made for this project and are not Pontiac's design.
 - **Ram** (`dodge_ram_1500_2001.py`): bed and wheelbase stretched 16 in to 154.7 in, rear door seams and handles added, bull bar, roll bar and side steps left out. Overall it is still about 1.5 ft shorter than the real truck, and the wheels were made by eye for this project.

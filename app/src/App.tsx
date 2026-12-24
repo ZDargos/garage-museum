@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Media, Viewer } from './Media'
 import { Garage, STYLES, type Style } from './garage'
 import { Showroom, type Quality } from './scene'
@@ -71,7 +71,10 @@ export default function App() {
     setBusy(true)
     setError('')
     if (import.meta.env.DEV) Object.assign(window, { showroom: s })
-    const fit = new ResizeObserver(() => s.resize(stage.current!.clientWidth, stage.current!.clientHeight))
+    const fit = new ResizeObserver(() => {
+      s.resize(stage.current!.clientWidth, stage.current!.clientHeight)
+      cover()
+    })
     fit.observe(stage.current!)
     s.loadRoom().then(
       () => room.current === s && setReady(true),
@@ -84,9 +87,13 @@ export default function App() {
     }
   }, [garage])
 
+  // the collection is saved once the first vehicle stands there, so that it does not slow that one down
+  const saving = useRef(false)
   useEffect(() => {
+    if (busy || saving.current) return
+    saving.current = true
     saveVehicles((done, total) => setSaved([done, total]))
-  }, [])
+  }, [busy])
 
   useEffect(() => {
     if (!ready) return
@@ -119,6 +126,16 @@ export default function App() {
     room.current.wake()
   }, [rotate, ready])
   useEffect(() => room.current?.setInset(inspect ? 0 : 0.25, inspect ? 0 : 0.12), [inspect, ready])
+  // what lies behind the solid bars is not drawn; they take 0.35 s to slide in
+  const cover = useEffectEvent(() => {
+    const height = (bar: string) => document.querySelector<HTMLElement>(bar)?.offsetHeight ?? 0
+    if (inspect || !ready) room.current?.setCover(0, 0)
+    else room.current?.setCover(height('.top') && height('.top') - 1, height('.strip') + height('.bar') - 1)
+  })
+  useEffect(() => {
+    const t = setTimeout(cover, inspect ? 0 : 450)
+    return () => clearTimeout(t)
+  }, [inspect, ready])
 
   const step = useCallback((d: number) => setIndex((i) => (i + d + vehicles.length) % vehicles.length), [])
 

@@ -25,6 +25,7 @@ type Bay = { spin: THREE.Group; card?: THREE.Mesh; model?: THREE.Object3D; pendi
  * Only vehicles beside the selected one are loaded; anything the camera flies past is a picture on a card.
  */
 export class Garage extends Showroom {
+  protected row = true
   private halls: THREE.Group[] = []
   private bays = new Map<number, Bay>()
   private slot = 0
@@ -74,11 +75,13 @@ export class Garage extends Showroom {
     const floors = (this.floor = new THREE.Group())
     for (let i = 0; i < 3; i++) {
       const g = new THREE.Group()
-      for (const o of hall.scene.children as THREE.Mesh[]) {
-        const m = o.clone()
-        m.material = byName[o.name]
-        if (o.name !== 'floor') g.add(m)
-        else floors.add(m)
+      for (const o of hall.scene.children) {
+        const part = o.clone()
+        part.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = byName[o.name]
+        })
+        if (o.name !== 'floor') g.add(part)
+        else floors.add(part)
       }
       this.halls.push(g)
       this.scene.add(g)
@@ -168,7 +171,7 @@ export class Garage extends Showroom {
     model.add(patch)
     const gone = () => this.bays.get(slot) !== bay
     if (!gone()) {
-      await this.renderer.compileAsync(model, this.camera, this.scene)
+      await this.prepare(model)
       // one texture per frame, so that no single frame stalls
       for (const t of texturesOf(model)) {
         if (gone()) break
@@ -180,6 +183,7 @@ export class Garage extends Showroom {
     bay.model = model
     bay.spin.add(model)
     if (bay.card) bay.card.visible = false
+    this.mirrorKey = ''
     this.wake()
   }
 
@@ -227,7 +231,11 @@ export class Garage extends Showroom {
     const pull = (this.speed + w * c) * dt
     this.x = goal + (c + pull) * Math.exp(-w * dt)
     this.speed = (this.speed - w * pull) * Math.exp(-w * dt)
-    if (Math.abs(this.x - goal) > 0.001) moving = true
+    if (Math.abs(this.x - goal) > 0.001 || Math.abs(this.speed) > 0.01) moving = true
+    else {
+      this.x = goal
+      this.speed = 0
+    }
 
     const near = Math.round(this.x / PITCH)
     for (let s = near - 2; s <= near + 2; s++) this.bay(s)
@@ -244,7 +252,12 @@ export class Garage extends Showroom {
     return moving
   }
 
+  protected get turning() {
+    return [...this.bays].filter(([s, bay]) => s === this.slot || Math.abs(bay.yaw - YAW) > 0.001).map(([, bay]) => bay.spin)
+  }
+
   private clear(slot: number, bay: Bay) {
+    this.mirrorKey = ''
     this.bays.delete(slot)
     dispose(bay.spin)
     this.scene.remove(bay.spin)
