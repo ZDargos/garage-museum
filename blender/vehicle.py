@@ -7,7 +7,7 @@
 z = 0, centred, front towards -Y. `preview` renders stills only. `export` bakes ambient occlusion and the
 floor shadow, renders the thumbnail and writes model.glb, shadow.webp and thumb.webp.
 """
-import bpy, importlib, json, math, os, sys
+import bpy, importlib, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
@@ -110,6 +110,7 @@ def room_light():
     return bg
 
 
+from moving import split
 mats = {k: material(k, v) for k, v in LOOK.items()}
 recipe = importlib.import_module(script)
 if hasattr(recipe, "PAINT"):  # (colour, metallic, roughness)
@@ -117,7 +118,7 @@ if hasattr(recipe, "PAINT"):  # (colour, metallic, roughness)
     b.inputs["Base Color"].default_value, b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value = (*recipe.PAINT[0], 1), *recipe.PAINT[1:]
 # distance and height the preview and thumbnail cameras aim from; motorcycles need to be closer and lower
 DIST, AIM = getattr(recipe, "VIEW", (14, 0.93))
-obs = recipe.build(ROOT, mats)
+obs, parts = split(recipe, recipe.build(ROOT, mats), mats)   # parts: what opens, see moving.py
 tris = sum(len(o.data.polygons) for o in obs)
 V = np.concatenate([np.array([v.co[:] for v in o.data.vertices]) for o in obs])
 print("VEHICLE triangles", tris, "size m", (V.max(0) - V.min(0)).round(3).tolist(), "min", V.min(0).round(3).tolist())
@@ -178,31 +179,43 @@ def flat_on(obs, depth=0.015):
 
 flat = flat_on(solid)
 print("NOTE flat", len(flat), "of", len(solid))
-for o in flat:
-    o.hide_render = True
-    o.select_set(False)
-bpy.context.view_layer.objects.active = next(o for o in solid if o not in flat)
-bpy.ops.object.bake(type="AO")
-if flat:
-    for o in solid:
-        o.hide_render = False
-        o.select_set(o in flat)
-    bpy.context.view_layer.objects.active = flat[0]
-    bpy.ops.object.bake(type="AO")
 
-# pop-up headlamps, the parts named lamp_..., get their shading as it is when raised; closed, the cover hides what that changes
-lamps = json.load(open(os.path.join(APP, "vehicle.json"), encoding="utf8")).get("lamps")
-moving = {o for o in obs if o.name.startswith("lamp_")} if lamps else set()
-if moving:
-    hinge = Matrix.Translation((0, -lamps["z"], lamps["y"]))
-    for o in moving:
-        o.matrix_world = hinge @ Matrix.Rotation(-lamps["turn"], 4, "X") @ hinge.inverted()
+
+def shade(without=()):
     for o in solid:
-        o.select_set(o in moving)
-    bpy.context.view_layer.objects.active = next(o for o in solid if o in moving)
+        o.hide_render = o in flat or o in without
+        o.select_set(not o.hide_render)
+    bpy.context.view_layer.objects.active = next(o for o in solid if not o.hide_render)
     bpy.ops.object.bake(type="AO")
-    for o in moving:
+    for o in solid:
+        o.hide_render = o in without
+        o.select_set(o in flat and o not in without)
+    if bpy.context.selected_objects:
+        bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
+        bpy.ops.object.bake(type="AO")
+    got = []
+    for o in solid:
+        c = np.empty(len(o.data.vertices) * 4)
+        o.data.color_attributes["AO"].data.foreach_get("color", c)
+        got.append(np.zeros_like(c) if o in without else c)
+    for o in without:
+        o.hide_render = False
+    return got
+
+
+closed = shade([o for o in solid if "added" in o])    # the panels moving.py adds lie so close behind the paint that they would blacken it
+if parts:                                             # what is pitch dark when closed gets the shading it has when all is open
+    for o in obs:
+        if "swing" in o:
+            p = parts[o["swing"]]
+            hinge = Matrix.Translation(p["at"])
+            o.matrix_world = hinge @ Matrix.Rotation(p["turn"], 4, p["axis"].upper()) @ hinge.inverted()
+    for o, shut, wide in zip(solid, closed, shade()):
+        t = np.clip((shut - 0.05) / 0.2, 0, 1)
+        o.data.color_attributes["AO"].data.foreach_set("color", np.maximum(shut, wide + (shut - wide) * t))
+    for o in obs:
         o.matrix_world = Matrix()
+        o.pop("added", None)
 
 for o in solid:                                       # grooves modelled into coarse panels would look sooty
     if hasattr(recipe, "PAINT_SHADE") and o.data.materials[0].name.startswith("paint"):
@@ -274,18 +287,21 @@ render(os.path.join(APP, "thumb.webp"), 480, 208, "WEBP")
 bpy.data.objects.remove(sc.camera)
 groups = {}
 for o in obs:
-    groups.setdefault(("lamp_" if o in moving else "") + o.data.materials[0].name, []).append(o)
-for name, group in groups.items():
+    groups.setdefault((o.get("swing"), o.data.materials[0].name), []).append(o)
+for (part, name), group in groups.items():
     bpy.ops.object.select_all(action="DESELECT")
     for o in group:
         o.select_set(True)
     bpy.context.view_layer.objects.active = group[0]
     if len(group) > 1:
         bpy.ops.object.join()
-    group[0].name = name
+    group[0].name = f"{part}_{name}" if part else name
+    if part:                                          # in the app's coordinates: Y up, the front towards Z
+        p, (x, y, z) = parts[part], parts[part]["at"]
+        group[0]["hinge"], group[0]["axis"], group[0]["turn"] = [x, z, -y], {"x": "x", "z": "y"}[p["axis"]], p["turn"]
 bpy.ops.object.select_all(action="SELECT")
 groups_left = lambda: [o for o in sc.objects if o.type == "MESH"]
 raw = os.path.join(OUT, f"{folder}.glb")
 bpy.ops.export_scene.gltf(filepath=raw, export_format="GLB", use_selection=True, export_yup=True, export_texcoords=any(o.data.uv_layers for o in groups_left()),
-                          export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False)
+                          export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False, export_extras=bool(parts))
 print("EXPORT", raw, os.path.getsize(raw) // 1024, "KB")

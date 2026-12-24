@@ -203,7 +203,10 @@ export class Garage extends Showroom {
     const first = !this.bays.size
     const ahead = mod(index - this.slot, n)
     const steps = ahead > n / 2 ? ahead - n : ahead
-    if (steps) this.dir = Math.sign(steps)
+    if (steps) {
+      this.dir = Math.sign(steps)
+      this.close()
+    }
     if (!first) this.bay(this.slot).yaw = YAW + Math.atan2(Math.sin(this.now.yaw - YAW), Math.cos(this.now.yaw - YAW))
     const slot = (this.slot += steps)
     if (first || this.still) this.x = slot * PITCH

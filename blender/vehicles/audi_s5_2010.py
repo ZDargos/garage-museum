@@ -1,6 +1,7 @@
 """2010 Audi S5 coupe, from a model of the same car. Thinned first, see docs/ASSETS.md."""
 from convert import adder, ready
 from skin import worn
+from moving import doors, lid
 
 PAINT = ((0.050, 0.055, 0.062), 0.75, 0.30)
 A = "AudiS5coupe09_"
@@ -21,3 +22,8 @@ def build(root, mat):
     skin.plate(add, "AUDI S5", "rear", (0, 0.770))
     skin.plate(add, "S5 2010", "front", (0, 0.462), (0.40, 0.088), name="front_plate")
     return out + more
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    lid(car, mat, "trunk", (-0.65, 1.74, 0.64), (0.65, 2.37, 1.10), (1.04, 1.80), 1.0, floor=0.42)

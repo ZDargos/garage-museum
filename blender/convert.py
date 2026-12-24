@@ -361,8 +361,8 @@ def rims(radius, style, lugs, x):
 
 def front_clear(add, name, s, pillar):
     """Tinted windows behind the middle pillar, ordinary glass in front of it."""
-    add(name + "front", "glass", s.faces(lambda c: c[:, 1] < pillar))
-    add(name, "privacy", s.faces(lambda c: c[:, 1] >= pillar))
+    add(name + "front", "glass", s.clip(lambda P: pillar - P[:, 1]))
+    add(name, "privacy", s.clip(lambda P: P[:, 1] - pillar))
 
 
 def adder(mat):

@@ -5,6 +5,7 @@
   "model": "3000GT",
   "category": "Grand tourer",
   "drive": "FWD",
+  "opens": "headlights and doors",
   "specs": [
     {
       "label": "Power",
@@ -31,6 +32,6 @@
     "url": "https://sketchfab.com/3d-models/mitsubish-gto-d6e7bdf4f3234fba8c1f131ac276557a",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Repainted beige, GTO lettering removed, see-through windows, new tyres. Cabin and door mirrors from \"1999 Mitsubishi 3000gt\" by Randomness (@throwbackthursdaymodels) (CC BY 4.0). Dirt and scuffs painted over, 3000GT lettering added, lamps redrawn."
+    "changes": "Repainted beige, GTO lettering removed, see-through windows, new tyres. Cabin and door mirrors from \"1999 Mitsubishi 3000gt\" by Randomness (@throwbackthursdaymodels) (CC BY 4.0). Dirt and scuffs painted over, 3000GT lettering added, lamps redrawn. Headlights and doors made to open."
   }
 }

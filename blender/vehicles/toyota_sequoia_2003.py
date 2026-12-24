@@ -17,6 +17,7 @@ from meshkit import (Soup, join, to_object, smooth, curve, rounded, resample, of
 from wheels import alloy
 import skin as details
 from convert import lip
+from moving import doors, lid
 
 SRC = "assets/original/toyota-tundra-sketchfab/unzipped/source/toyota_tundra.glb"
 WB_TUNDRA, WB = 3.5687, 3.000          # 140.5 in and 118.1 in
@@ -566,3 +567,9 @@ def make_tyre():
                 blocks.append(Soup(v, np.tile(nn, (4, 1)), [(0, 1, 2), (0, 2, 3)]))
     from meshkit import faced
     return join(carcass, faced(join(*blocks)))
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    lid(car, mat, "tailgate", (-0.75, 2.20, 0.64), (0.75, 2.57, 1.70), (1.68, 2.25), 1.4, (0, -1, 0), back="interior", sill=0.4)
+    lid(car, mat, "hood", (-0.80, -2.50, 0.91), (0.80, -1.15, 1.36), (1.29, -1.21), -0.85, (0, 0, -1), back="paint")

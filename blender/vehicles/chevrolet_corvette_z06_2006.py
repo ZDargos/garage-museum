@@ -2,6 +2,7 @@
 import numpy as np
 from convert import adder, dressed, stand
 from skin import ring, worn
+from moving import doors
 
 PAINT = ((0.460, 0.075, 0.004), 0.35, 0.28)
 D, C, B = "Doorpsidefl", "Chassisl", "Bodyshelll"
@@ -30,3 +31,6 @@ def build(root, mat):
     for sx in (1, -1):
         add(f"mirror{sx}", "chrome", skin.patch("rear", ring(sx * 0.947, 0.870, 0.076, 0.038), 0.002, 0.012, edge=False))
     return out
+
+
+MOVES = doors

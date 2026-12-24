@@ -15,8 +15,8 @@ export type VehicleInfo = {
   /** camera distance and aim height in metres, for vehicles much smaller than a car */
   dist?: number
   aim?: number
-  /** pop-up headlamps, the model's parts named lamp_...: height and forward distance of their hinge in metres, and how far they swing up in radians */
-  lamps?: { y: number; z: number; turn: number }
+  /** what opens at a tap, in words; how it moves is stored in the model, see blender/moving.py */
+  opens?: string
   /** amount is the bar's fill from 0 to 1; leave it out for plain text */
   specs: { label: string; value: string; amount?: number }[]
   ownership: { owner?: string; acquired?: string; owned?: string; mileage?: string; color?: string; status?: string }

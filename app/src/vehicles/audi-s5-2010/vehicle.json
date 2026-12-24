@@ -5,6 +5,7 @@
   "model": "S5",
   "category": "Grand tourer",
   "drive": "AWD",
+  "opens": "doors and trunk",
   "specs": [
     {
       "label": "Power",
@@ -35,6 +36,6 @@
     "url": "https://sketchfab.com/3d-models/audi-s5-s5i-38ccf11b6edd430cabebdda059362065",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Simplified and repainted, new materials. Silver mirrors."
+    "changes": "Simplified and repainted, new materials. Silver mirrors. Doors and trunk made to open."
   }
 }

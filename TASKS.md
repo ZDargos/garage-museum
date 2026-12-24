@@ -17,6 +17,7 @@
 ## Done
 
 - [x] Pop-up headlights on the MR2, as a trial for moving parts
+- [x] Doors, trunks, tailgates, hoods and pop-up headlights that open at a tap on 16 cars, closing when you leave the car
 - [x] All 41 full models compared with photographs and corrected (older versions kept under the git tag `before-accuracy`)
 - [x] Light 3D versions of all 41 in place of the flat pictures
 - [x] Switching vehicles without late frames; vehicles come back after iOS clears the graphics memory

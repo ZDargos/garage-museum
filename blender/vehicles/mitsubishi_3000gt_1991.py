@@ -5,6 +5,7 @@ import numpy as np
 from convert import adder, cabin, cabin_floor, car_tyre, housings, lining, load, picture, pixels, place, textured, wheels as mount
 from meshkit import Soup, join, push
 from skin import bent, box, mirrored, uv_under, worn
+from moving import doors, lamps
 
 RED = (0.60, 0.028, 0.030)   # sRGB, as painted into the texture
 PAINT = ((0.319, 0.0022, 0.0023), 0.0, 0.30)   # the same red, for the mirrors
@@ -116,3 +117,10 @@ def build(root, mat, paint=RED):
         add(f"reverse{sx}", "reflector", skin.patch("rear", box(min(sx * 0.305, sx * 0.380), 0.790, max(sx * 0.305, sx * 0.380), 0.877, 0.006), 0.0015))
     skin.plate(add, "VR-4 91" if paint is RED else "3000GT", "rear", (0, 0.480))
     return out
+
+
+def MOVES(car, mat):
+    for p in [p for p in car.all if p["look"].name == "glass" and p["lo"][1] < -0.6 and p["hi"][1] > 0.8 and p["hi"][0] * p["lo"][0] > 0]:
+        car.cut(p, lambda P: P[:, 1] - 0.655)          # the door's window and the one behind it are one pane
+    doors(car, mat)
+    lamps(car, mat, [p for p in car.all if p["look"].name == "body" and p["lo"][1] > -2.02 and p["hi"][1] < -1.70 and p["lo"][2] > 0.6 and p["hi"][0] - p["lo"][0] < 0.35 and p["hi"][1] - p["lo"][1] > 0.2], 0.62)

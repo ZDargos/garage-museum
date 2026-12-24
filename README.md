@@ -14,7 +14,7 @@ No Mac, Xcode, developer account or renewals are involved. New versions arrive o
 
 ## Controls
 
-Drag to turn the vehicle, pinch to zoom, double-tap to reset. Tap the front of the 1992 MR2 to raise or lower its headlights. **Inspect** hides the panels. If the phone's rotation is locked, the app turns itself sideways.
+Drag to turn the vehicle, pinch to zoom, double-tap to reset. On 16 of the cars, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. If the phone's rotation is locked, the app turns itself sideways.
 
 ## Garages
 
@@ -75,7 +75,7 @@ Create `app/src/vehicles/<id>/` with four files. Nothing needs registering, and 
 
 | File | What it is |
 | --- | --- |
-| `vehicle.json` | Name, year, category, specs, ownership, notes, credit. Copy the Sequoia's. `lamps` (the MR2 only, so far) is the hinge of its pop-up headlights, the parts its recipe names `lamp_...`. |
+| `vehicle.json` | Name, year, category, specs, ownership, notes, credit. Copy the Sequoia's. `opens` says in words what opens at a tap; which parts move, and how, comes from `MOVES` in the recipe (`blender/moving.py`). |
 | `model.glb` | The model: metres, ground at 0, centred, front facing +Z (glTF) |
 | `shadow.webp` | The baked floor shadow, 8 × 8 m |
 | `light.glb` | A lighter version for the garages, made by `app/scripts/slim.mjs` |

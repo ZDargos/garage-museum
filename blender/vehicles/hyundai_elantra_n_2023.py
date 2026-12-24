@@ -1,6 +1,7 @@
 """2023 Hyundai Elantra N, from a 2022 one (the same shape), without its number plates. Thinned first, see docs/ASSETS.md."""
 from convert import adder, dressed, front_clear, stand
 from skin import worn
+from moving import doors, lid
 
 PAINT = ((0.075, 0.260, 0.520), 0.15, 0.30)
 M = "M_2022_Hyundai_Elantra_N_"
@@ -23,3 +24,8 @@ def build(root, mat):
             add(n, kind, s)
     worn(out).plate(add, "ELANTRA", "rear", (0, 0.500))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    lid(car, mat, "trunk", (-0.85, 1.80, 0.64), (0.85, 2.45, 1.24), (1.07, 1.87), 1.0, floor=0.40)

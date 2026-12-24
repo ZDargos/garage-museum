@@ -5,6 +5,7 @@
   "model": "Elantra N",
   "category": "Sport sedan",
   "drive": "FWD",
+  "opens": "doors and trunk",
   "specs": [
     {
       "label": "Power",
@@ -35,6 +36,6 @@
     "url": "https://sketchfab.com/3d-models/2022-hyundai-elantra-n-cd5741852515425aa3c058b7e081dd2c",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Simplified and repainted, new materials. New tyres. Clear tail lamp covers."
+    "changes": "Simplified and repainted, new materials. New tyres. Clear tail lamp covers. Doors and trunk made to open."
   }
 }

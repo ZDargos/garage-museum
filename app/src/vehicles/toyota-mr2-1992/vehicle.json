@@ -5,7 +5,7 @@
   "model": "MR2",
   "category": "Mid-engine sports car",
   "drive": "RWD",
-  "lamps": { "y": 0.655, "z": 1.545, "turn": 0.7 },
+  "opens": "headlights, doors and trunk",
   "specs": [
     {
       "label": "Power",
@@ -36,6 +36,6 @@
     "url": "https://sketchfab.com/3d-models/toyota-mr2-sw20-rev-2-1993-2f371671ca984abea31e0f851e62918b",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Simplified, front lip removed, new materials and tyres, headlamps made to move."
+    "changes": "Simplified, front lip removed, new materials and tyres. Headlights, doors and trunk made to open."
   }
 }

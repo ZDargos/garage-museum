@@ -5,6 +5,7 @@
   "model": "Sequoia",
   "category": "Full-size SUV",
   "drive": "AWD",
+  "opens": "doors, hood and tailgate",
   "specs": [
     { "label": "Power", "value": "240 hp", "amount": 0.48 },
     { "label": "Torque", "value": "315 lb-ft", "amount": 0.63 },
@@ -21,6 +22,6 @@
     "url": "https://sketchfab.com/3d-models/toyota-tundra-fd042a7c50cc4efb8a83f44a09f08ca6",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Converted from a first-generation Tundra: new rear body, glass, tailgate, bumper, lamps, roof rack, wheels, tyres, badges and materials. Running boards, roof spoiler, fuel door and chrome handles added."
+    "changes": "Converted from a first-generation Tundra: new rear body, glass, tailgate, bumper, lamps, roof rack, wheels, tyres, badges and materials. Running boards, roof spoiler, fuel door and chrome handles added. Doors, hood and tailgate made to open."
   }
 }

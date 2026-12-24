@@ -4,6 +4,7 @@ import numpy as np
 from convert import adder, brake, car_tyre, housings, load, place, rims, wheels
 from meshkit import Soup
 from skin import bent, evened, mirrored, ring, worn
+from moving import doors, floor, lid
 
 PAINT = ((0.0045, 0.0045, 0.005), 0.0, 0.25)
 ALL = range(200)
@@ -51,3 +52,9 @@ def build(root, mat):
     skin.plate(add, "GTO 05", "rear", (0, 0.800))
     add("name", "chrome", skin.text("rear", "PONTIAC", (0.395, 0.778), 0.150, font="arialbd", lift=0.004), skin.text("rear", "6.0", (-0.395, 0.785), 0.060, lift=0.004))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    floor(car, mat, -0.95, 1.20, 0.72, 0.26)
+    lid(car, mat, "trunk", (-0.80, 1.72, 0.70), (0.80, 2.42, 1.24), (1.12, 1.79), 1.0, floor=0.42)

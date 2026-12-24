@@ -3,6 +3,7 @@ the parts named after a BeamNG.drive car are not used. It had no wheels; new one
 import numpy as np
 from convert import adder, brake, car_tyre, dressed, housings, place, rims, wheels
 from skin import worn
+from moving import doors, lid
 
 PAINT = ((0.330, 0.335, 0.330), 0.80, 0.30)
 LOOK = {"s211_" + k: v for k, v in {
@@ -44,3 +45,9 @@ def build(root, mat):
     add("name", "chrome", skin.text("rear", "E 320", (0.50, 0.525), 0.150, font="arialbd", lift=0.003))
     skin.plate(add, "E 320", "rear", (0, 0.655))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat, low=0.22)
+    lid(car, mat, "tailgate", (-0.72, 1.84, 0.44), (0.72, 2.60, 1.37), (1.35, 1.97), 1.35, (0, -1, 0), back="paint")
+    lid(car, mat, "hood", (-0.78, -2.14, 0.62), (0.78, -0.73, 1.03), (0.92, -0.80), -0.95, (0, 0, -1), back="paint", thick=0.03, sill=0.012)

@@ -3,6 +3,7 @@ front and tail lamps differ. The heaviest parts come from a thinned copy, see do
 import numpy as np
 from convert import adder, dressed, front_clear, stand
 from skin import bent, evened, ring, worn
+from moving import doors, floor, lid
 
 PAINT = ((0.74, 0.74, 0.73), 0.0, 0.28)
 LOOK = {"chrome": "reflector", "Brushed": "steel", "tire": "rubber", "Material_2147474750": "dash", "color": "paint", "glass": "lens_clear",
@@ -38,3 +39,9 @@ def build(root, mat):
     add("fuel", "dark", skin.line("right", ring(1.107, 0.888, 0.076), 0.003, True))
     skin.plate(add, "1LE 17", "rear", (0, 0.655))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    floor(car, mat, -0.92, 1.30, 0.74, 0.27)
+    lid(car, mat, "trunk", (-0.85, 1.76, 0.82), (0.85, 2.52, 1.28), (1.06, 1.83), 0.95, floor=0.42)

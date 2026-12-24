@@ -5,6 +5,7 @@
   "model": "3000GT VR-4",
   "category": "Grand tourer",
   "drive": "AWD",
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",
@@ -35,6 +36,6 @@
     "url": "https://sketchfab.com/3d-models/1999-mitsubishi-3000gt-51bd360e553741caa77b8f85eaf184b1",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Rescaled and repainted, with new materials. Wheels from \"Mitsubish GTO\" by jeevanpattar (CC BY 4.0). New tyres. Emblem, door seams and fuel door added, front signals made amber, rear lettering made light."
+    "changes": "Rescaled and repainted, with new materials. Wheels from \"Mitsubish GTO\" by jeevanpattar (CC BY 4.0). New tyres. Emblem, door seams and fuel door added, front signals made amber, rear lettering made light. Doors made to open."
   }
 }

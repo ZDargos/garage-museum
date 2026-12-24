@@ -5,6 +5,7 @@
   "model": "Corvette C5",
   "category": "Sports car",
   "drive": "RWD",
+  "opens": "headlights, doors and trunk",
   "specs": [
     {
       "label": "Power",
@@ -35,6 +36,6 @@
     "url": "https://sketchfab.com/3d-models/chevrolet-corvette-c5-blue-283f9ddde44f4caeacb544d4057dcd3d",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Rescaled and repainted, new materials. New tyres. Mirror glass added."
+    "changes": "Rescaled and repainted, new materials. New tyres. Mirror glass added. Headlights, doors and trunk made to open."
   }
 }

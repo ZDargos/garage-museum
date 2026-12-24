@@ -5,6 +5,7 @@
   "model": "X5 Diesel",
   "category": "SUV",
   "drive": "AWD",
+  "opens": "doors and tailgate",
   "specs": [
     {
       "label": "Power",
@@ -31,6 +32,6 @@
     "url": "https://sketchfab.com/3d-models/2009-bmw-x5-xdrive-48i-08b867223842444baaf88bd442991c5f",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Converted from a 2009 X5 4.8i: repainted, door lettering removed, new materials. New tyres. xDrive35d door lettering added."
+    "changes": "Converted from a 2009 X5 4.8i: repainted, door lettering removed, new materials. New tyres. xDrive35d door lettering added. Doors and tailgate made to open."
   }
 }

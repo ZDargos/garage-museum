@@ -5,6 +5,7 @@ the app swings about the hinge given in vehicle.json."""
 import numpy as np
 from convert import adder, car_tyre, load, place, wheels
 from meshkit import Soup
+from moving import doors, lid
 
 PAINT = ((0.40, 0.005, 0.007), 0.0, 0.30)
 LOOK = {"Metal": "alloy", "PlasticDarkGray": "trim", "WindshieldFrit": "dark", "PlasticDarkBlue": "dark", "PlasticRed": "steel",
@@ -38,3 +39,9 @@ def build(root, mat):
     tyre = car_tyre(0.310, 0.205, 0.213 * k, "road")
     wheels(add, (-WB / 2, WB / 2), 0.3135, ("rubber", tyre, 0.755 * k))
     return out
+
+
+def MOVES(car, mat):
+    car.take("lamps", [p for p in car.all if p["o"].name.startswith("lamp_")], (0, -1.545, 0.655), "x", -0.7)
+    doors(car, mat)
+    lid(car, mat, "trunk", (-0.66, 1.52, 0.70), (0.66, 2.06, 1.00), (0.85, 1.57), 0.9, floor=0.40, only="Trunk1")

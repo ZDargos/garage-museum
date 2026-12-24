@@ -4,6 +4,7 @@ import numpy as np
 from convert import adder, dressed, front_clear, number_plate, stand
 from meshkit import sweep
 from skin import box, worn
+from moving import doors, lid
 
 PAINT = ((0.74, 0.74, 0.73), 0.0, 0.28)
 PAINT_SHADE = 0.72
@@ -46,3 +47,8 @@ def build(root, mat):
     number_plate(add, "DENALI", (0, 2.975, 0.697), (0, 1, 0))
     add("fuel", "dark", skin.line("left", box(1.00, 0.88, 1.18, 1.045, 0.020), 0.003, True))
     return out
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    lid(car, mat, "tailgate", (-0.77, 2.82, 0.72), (0.77, 3.04, 1.41), (0.81, 2.92), -1.5, (0, -1, 0), back=None, thick=0.2)

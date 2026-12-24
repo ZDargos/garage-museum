@@ -1,6 +1,7 @@
 """2024 Ford Mustang GT, from a 2018 one: nearly the same outline, but the real 2024 front and tail lamps differ."""
 from convert import adder, ready
 from skin import bent, box, evened, pony, worn
+from moving import doors, floor
 
 PAINT = ((0.400, 0.006, 0.008), 0.0, 0.28)
 LOOK = {"CarPaint2": "paint", "Weels": "wheel", "Silver": "chrome", "WindowGlass": "lens_clear", "material_15": "rubber", "Chrome": "chrome",
@@ -23,3 +24,8 @@ def build(root, mat):
     add("medal", "alloy", skin.text("rear", "GT", (0, 0.822), 0.066, font="arialbd", lift=0.005))
     skin.plate(add, "GT 2024", "rear", (0, 0.575))
     return out + more
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    floor(car, mat, -0.92, 1.30, 0.78)

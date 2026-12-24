@@ -5,6 +5,7 @@
   "model": "Mustang GT Performance Pack",
   "category": "Muscle car",
   "drive": "RWD",
+  "opens": "doors",
   "specs": [
     {
       "label": "Power",
@@ -35,6 +36,6 @@
     "url": "https://sketchfab.com/3d-models/mustang-gt-2018-dd4365565b6b4e0ea6c06a1ca4113e3e",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Converted from a 2018 Mustang GT: repainted, new materials. New tyres. Badges, door seams and fuel door added."
+    "changes": "Converted from a 2018 Mustang GT: repainted, new materials. New tyres. Badges, door seams and fuel door added. Doors made to open."
   }
 }

@@ -15,7 +15,7 @@ const OWNERSHIP = [
   ['status', 'Status'],
 ] as const
 
-const assets = (v: Vehicle) => ({ model: v.modelUrl, light: v.lightUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim, lamps: v.lamps })
+const assets = (v: Vehicle) => ({ model: v.modelUrl, light: v.lightUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim })
 
 const read = (key: string, fallback: string) => localStorage.getItem(key) ?? fallback
 
@@ -139,7 +139,7 @@ export default function App() {
 
   const step = useCallback((d: number) => setIndex((i) => (i + d + vehicles.length) % vehicles.length), [])
 
-  // --- touch: one finger turns the vehicle, two fingers zoom, a double tap resets, a tap on pop-up headlamps moves them
+  // --- touch: one finger turns the vehicle, two fingers zoom, a double tap resets, a tap on a door, lid or pop-up headlamp opens or closes it
   const touches = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef(0)
   const lastTap = useRef(0)
@@ -189,7 +189,7 @@ export default function App() {
       ArrowRight: () => room.current?.rotate(24, 0),
       ArrowUp: () => room.current?.zoom(0.92),
       ArrowDown: () => room.current?.zoom(1.08),
-      Enter: () => room.current?.toggleLamps(),
+      Enter: () => room.current?.toggleAll(),
     }
     if (act[e.key]) {
       e.preventDefault()
@@ -205,7 +205,7 @@ export default function App() {
           ref={canvas}
           tabIndex={0}
           role="img"
-          aria-label={car ? `3D view of the ${car.year} ${car.make} ${car.model}. Arrow keys rotate and zoom.${car.lamps ? ' Enter raises or lowers the headlights.' : ''}` : 'Empty showroom'}
+          aria-label={car ? `3D view of the ${car.year} ${car.make} ${car.model}. Arrow keys rotate and zoom.${car.opens ? ` Enter opens or closes the ${car.opens}.` : ''}` : 'Empty showroom'}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}

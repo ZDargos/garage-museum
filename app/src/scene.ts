@@ -3,10 +3,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { Picture, Unpacked } from './unpack'
-import type { VehicleInfo } from './vehicles'
 
 export type Quality = 'high' | 'saver'
-export type VehicleAssets = { model: string; shadow: string; shadowSize?: number; yaw?: number; dist?: number; aim?: number; lamps?: VehicleInfo['lamps'] }
+export type VehicleAssets = { model: string; shadow: string; shadowSize?: number; yaw?: number; dist?: number; aim?: number }
 
 const base = import.meta.env.BASE_URL + 'showroom/'
 export const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -151,14 +150,15 @@ function useLevels(mesh: THREE.Mesh) {
   }
 }
 
-/** Pop-up headlamps of a loaded vehicle; at runs from 0, closed, to 1. */
-type Lamps = NonNullable<VehicleInfo['lamps']> & { parts: { o: THREE.Object3D; closed: THREE.Matrix4 }[]; up: boolean; at: number }
-const RISE = 0.7 // seconds
+/** A door, lid or pair of pop-up headlamps of a loaded vehicle; at runs from 0, closed, to 1. blender/moving.py makes them. */
+type Part = { swing: string; hinge: number[]; axis: 'x' | 'y'; turn: number; pieces: { o: THREE.Object3D; closed: THREE.Matrix4 }[]; open: boolean; at: number }
+const SWING = 0.7 // seconds
+const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) }
 
-function swing({ y, z, turn, parts, at }: Lamps) {
-  const m = new THREE.Matrix4().makeRotationX(-turn * THREE.MathUtils.smoothstep(at, 0, 1))
-  m.premultiply(new THREE.Matrix4().makeTranslation(0, y, z)).multiply(new THREE.Matrix4().makeTranslation(0, -y, -z))
-  for (const { o, closed } of parts) o.matrix.multiplyMatrices(m, closed)
+function swing({ hinge: [x, y, z], axis, turn, pieces, at }: Part) {
+  const m = new THREE.Matrix4().makeRotationAxis(AXES[axis], turn * THREE.MathUtils.smoothstep(at, 0, 1))
+  m.premultiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z))
+  for (const { o, closed } of pieces) o.matrix.multiplyMatrices(m, closed)
 }
 
 /** Loads a vehicle and its floor shadow, with the app's own shading applied. */
@@ -167,12 +167,15 @@ export async function loadVehicle(v: VehicleAssets, aniso: number) {
   const model = await assembler.parseAsync({ ...unpacked.json, unpacked } as never, '')
   const shadow = empty(unpacked.shadow)
   shadow.magFilter = shadow.minFilter = THREE.LinearFilter
-  const parts: Lamps['parts'] = []
-  if (v.lamps) model.scene.userData.lamps = { ...v.lamps, parts, up: false, at: 0 } satisfies Lamps
+  const parts: Part[] = (model.scene.userData.parts = [])
   model.scene.traverse((o) => {
     o.updateMatrix()
-    o.matrixAutoUpdate = false // nothing moves inside a vehicle but its headlamps, see swing
-    if (o.name.startsWith('lamp_')) parts.push({ o, closed: o.matrix.clone() })
+    o.matrixAutoUpdate = false // nothing moves inside a vehicle but its parts, see swing
+    if (o.userData.swing) {
+      let part = parts.find((p) => p.swing === o.userData.swing)
+      if (!part) parts.push((part = { ...(o.userData as Part), pieces: [], open: false, at: 0 }))
+      part.pieces.push({ o, closed: o.matrix.clone() })
+    }
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
     useLevels(mesh)
@@ -203,7 +206,8 @@ export const MIRROR = `
   }`
 
 const PLAIN = new THREE.MeshBasicMaterial()
-const SPOT = new THREE.WebGLRenderTarget(1, 1)
+const SPOT = new THREE.WebGLRenderTarget(9, 9)
+const FINGER = 22 // pixels a tap may cover
 
 /** What a pass draws. Everything is on EVERY; the rest matters only while the camera stands still. */
 const LAYER = { mirrorRest: 0, mirrorMoving: 1, floor: 2, rest: 3, moving: 4 }
@@ -258,7 +262,7 @@ export class Showroom {
   protected loadId = 0
   autoRotate = false
   protected still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  private swinging = new Set<Lamps>()
+  private swinging = new Set<Part>()
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -477,28 +481,80 @@ export class Showroom {
     return this.car.children[0]
   }
 
-  /** Raises or lowers the headlamps of the selected vehicle; false when they do not move. */
-  toggleLamps() {
-    const lamps: Lamps | undefined = this.selected?.userData.lamps
-    if (!lamps) return false
-    lamps.up = !lamps.up
-    this.swinging.add(lamps)
+  private get parts(): Part[] {
+    return this.selected?.userData.parts ?? []
+  }
+
+  private move(part: Part, open: boolean) {
+    part.open = open
+    this.swinging.add(part)
     this.wake()
-    return true
+  }
+
+  /** Opens everything on the selected vehicle, or closes it when something is open. */
+  toggleAll() {
+    const open = !this.parts.some((p) => p.open)
+    for (const p of this.parts) this.move(p, open)
+  }
+
+  /** Closes everything on the selected vehicle. */
+  close() {
+    for (const p of this.parts) if (p.open) this.move(p, false)
   }
 
   /** A tap at a point of the canvas, in fractions from its top left; true when it hit something that reacts. */
   tap(x: number, y: number) {
-    const { selected } = this
-    const lamps: Lamps | undefined = selected?.userData.lamps
-    if (!lamps) return false
-    const ray = new THREE.Raycaster()
-    ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), this.camera)
-    ray.ray.applyMatrix4(selected!.matrixWorld.clone().invert())
-    // the shapes themselves are only on the graphics chip. shortcut: a box as wide and high as the MR2 below its windows, measure it when a second car gets this
-    const body = new THREE.Box3(new THREE.Vector3(-0.9, 0, -2.1), new THREE.Vector3(0.9, lamps.y + 0.15, lamps.z + 0.55))
-    const hit = ray.ray.intersectBox(body, new THREE.Vector3())
-    return !!hit && hit.z > lamps.z - 0.6 && this.toggleLamps()
+    const { parts, selected } = this
+    if (!parts.length) return false
+    const at = new THREE.Vector2(x * 2 - 1, 1 - y * 2)
+    const hit = this.pick(at, selected!, parts)
+    if (!hit) return false
+    let part = parts[hit - 1]
+    const lamps = parts.find((p) => p.swing === 'lamps')
+    if (!part && lamps) {
+      // the lids are small, so the whole front of the car counts
+      const [, up, ahead] = lamps.hinge
+      const ray = new THREE.Raycaster()
+      ray.setFromCamera(at, this.camera)
+      ray.ray.applyMatrix4(selected!.matrixWorld.clone().invert())
+      const front = new THREE.Box3(new THREE.Vector3(-1, 0, -2.1), new THREE.Vector3(1, up + 0.15, ahead + 0.6))
+      if ((ray.ray.intersectBox(front, new THREE.Vector3())?.z ?? -9) > ahead - 0.6) part = lamps
+    }
+    if (part) this.move(part, !part.open)
+    return !!part
+  }
+
+  /** What is seen at a point, or else the part nearest to it under the finger: its number from 1, 255 for the rest of the vehicle, or 0.
+   *  The shapes are only on the graphics chip, so it draws that spot. */
+  private pick(at: THREE.Vector2, model: THREE.Object3D, parts: Part[]) {
+    const { renderer, size } = this
+    const [w, h] = [size.w / FINGER, size.h / FINGER]
+    const camera = this.camera.clone()
+    camera.layers.enableAll()
+    camera.projectionMatrix.premultiply(new THREE.Matrix4().set(w, 0, 0, -at.x * w, 0, h, 0, -at.y * h, 0, 0, 1, 0, 0, 0, 0, 1))
+    const looks = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>()
+    const colour = (o: THREE.Object3D, n: number) => {
+      const m = PLAIN.clone()
+      m.color.setRGB(n / 255, 0, 0)
+      o.traverse((c) => {
+        const mesh = c as THREE.Mesh
+        if (!mesh.isMesh) return
+        if (!looks.has(mesh)) looks.set(mesh, mesh.material)
+        mesh.material = m
+      })
+    }
+    colour(model, 255)
+    parts.forEach((p, i) => p.pieces.forEach(({ o }) => colour(o, i + 1)))
+    renderer.setRenderTarget(SPOT)
+    renderer.render(model, camera)
+    const { width } = SPOT
+    const pixels = new Uint8Array(4 * width * width)
+    renderer.readRenderTargetPixels(SPOT, 0, 0, width, width, pixels)
+    renderer.setRenderTarget(null)
+    for (const [mesh, look] of looks) mesh.material = look
+    const middle = (width - 1) / 2
+    const seen = Array.from({ length: width * width }, (_, i) => ({ n: pixels[i * 4], far: Math.hypot((i % width) - middle, Math.floor(i / width) - middle) })).sort((a, b) => a.far - b.far)
+    return seen.find(({ n }) => n && n < 255)?.n ?? seen[0].n
   }
 
   /** Shifts the vehicle out from behind the panels: fractions of the canvas covered on the right and bottom. */
@@ -571,11 +627,11 @@ export class Showroom {
         this.now[key] += d * k
       } else this.now[key] = this.goal[key]
     }
-    for (const lamps of this.swinging) {
-      const { up, at } = lamps
-      lamps.at = this.still ? Number(up) : THREE.MathUtils.clamp(at + (up ? dt : -dt) / RISE, 0, 1)
-      swing(lamps)
-      if (lamps.at === Number(up)) this.swinging.delete(lamps)
+    for (const part of this.swinging) {
+      const { open, at } = part
+      part.at = this.still ? Number(open) : THREE.MathUtils.clamp(at + (open ? dt : -dt) / SWING, 0, 1)
+      swing(part)
+      if (part.at === Number(open)) this.swinging.delete(part)
       moving = true
     }
     return moving

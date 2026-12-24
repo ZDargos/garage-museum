@@ -5,6 +5,7 @@ import numpy as np
 import mitsubishi_3000gt_1991 as first_gen
 from skin import bent, box, mirrored, mitsubishi, pipe, worn
 from convert import adder, load, picture, pixels, place, textured
+from moving import doors
 
 PAINT = ((0.76, 0.76, 0.74), 0.0, 0.28)
 WB = 2.470
@@ -53,3 +54,6 @@ def build(root, mat, name="3000GT"):
             add(f"tip{sx}{x}", "chrome", tip)
             add(f"tiphole{sx}{x}", "dark", hole)
     return out
+
+
+MOVES = doors

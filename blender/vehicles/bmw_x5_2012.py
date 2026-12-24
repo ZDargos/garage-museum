@@ -2,6 +2,7 @@
 import numpy as np
 from convert import adder, ready
 from skin import bmw, worn
+from moving import doors, lid
 
 PAINT = ((0.010, 0.0105, 0.012), 0.30, 0.25)
 LOOK = {"body_color": "paint", "rims": "alloy", "Chrome": "chrome", "brake_caliper": "steel", "internal": "dark", "Interior_1": "dash",
@@ -30,3 +31,8 @@ def build(root, mat):
         add("model" + side, "chrome", skin.text(side, "xDrive35d", (-0.70, 0.700), 0.17, font="arialbd", lift=0.003))
     skin.plate(add, "BMW X5", "rear", (0, 0.985), (0.290, 0.145))
     return out + more
+
+
+def MOVES(car, mat):
+    doors(car, mat)
+    lid(car, mat, "tailgate", (-0.73, 1.72, 0.835), (0.73, 2.52, 1.71), (1.68, 1.80), 1.3, (0, -1, 0))
