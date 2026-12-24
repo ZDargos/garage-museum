@@ -18,11 +18,25 @@ Updated 23 December 2026.
 
 ## Not checked
 
-- **The two walk-through garages on the iPhone.** They draw up to three vehicles at once, about 750,000 triangles, where the single showroom draws one. If gliding is not smooth, Settings has Battery saver and the single showroom.
+- **Frame rate on the iPhone itself.** The figures below come from a PC. If gliding is not smooth, Settings has Battery saver and the single showroom.
+
+## Speed
+
+Measured on a PC with the graphics card switched off, so that all work shows; night garage, Mustang GT 2024.
+
+| | Before | Now | An empty picture |
+|---|---|---|---|
+| One frame while a vehicle turns | 199 ms | 60 ms | 2 ms |
+| One frame while the camera glides | 225 ms | 138 ms | 2 ms |
+| Triangles, turning (average of 41) | 980,752 | 165,276 | |
+| Triangles, gliding (average of 41) | 1,132,510 | 491,602 | |
+
+- While a vehicle turns, only that vehicle and the floor are drawn; drawing just those two and nothing else takes 59 ms, so nothing is left to skip.
+- Up close the original surface is drawn. From further away a coarser one is used, at most about 0.4 pixel off, stricter still in how it reflects.
 
 ## Size
 
-About 90 MB in total, all of it saved on the phone. Vehicles are 0.5 to 4.3 MB each. The walk-through garages keep about four vehicles in memory (three on Battery saver), the single showroom one.
+About 100 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each. The walk-through garages keep about four vehicles in memory (three on Battery saver), the single showroom one.
 
 ## Decisions
 

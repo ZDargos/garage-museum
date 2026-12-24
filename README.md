@@ -37,19 +37,10 @@ The models and app from before the garages are kept under the git tag `before-ga
 git checkout before-garages -- app/src/vehicles/lexus-is250-2006
 ```
 
-## Garages
-
-Settings, Garage chooses between three:
-
-- **Night garage** and **Warehouse**: every vehicle is parked in one long row, and the camera travels to the one you select. Only the vehicles around the selected one are loaded; the others are pictures until you get near them.
-- **Single showroom**: the original, with one vehicle at a time.
-
-## Bring back an older version
-
-The models and app from before the garages are kept under the git tag `before-garages`. To restore one vehicle, for example the IS 250, then publish:
+The version from before the speed work is under `before-speed`. Its models and code belong together, so restore all of it:
 
 ```
-git checkout before-garages -- app/src/vehicles/lexus-is250-2006
+git checkout before-speed -- app
 ```
 
 ## Run it on a PC
@@ -88,8 +79,7 @@ The last three come from the Blender pipeline:
 1. Put the downloaded original in `assets/original/` (it is not committed) and record it in `docs/ASSETS.md`.
 2. Write `blender/vehicles/<name>.py` with `build(root, materials)` that returns the objects: metres, Z up, front towards -Y. `toyota_sequoia_2003.py` is a full example; a model that is already good only needs scaling, centring and materials from the palette in `blender/vehicle.py`.
    Helpers for scaling, repainting textures and adding tyres are in `blender/convert.py`. Set `PAINT` in the script for the vehicle's own colour.
-3. Run `blender\build-vehicle.ps1 <name> <id>`, adding `-Simplify` for models over about 150,000 triangles.
-4. With `npm run dev` running, run `node scripts/cards.mjs` in `app`. It takes the pictures the garages show in passing (needs Microsoft Edge). Until then a new vehicle's bay is empty while the camera passes.
+3. Run `blender\build-vehicle.ps1 <name> <id>`, adding `-Simplify` for models over about 150,000 triangles. Its last step, `app/scripts/slim.mjs`, drops what can never be seen and adds the levels of detail (needs Microsoft Edge).
 4. With `npm run dev` running, run `node scripts/cards.mjs` in `app`. It takes the pictures the garages show in passing (needs Microsoft Edge). Until then a new vehicle's bay is empty while the camera passes.
 
 Motorcycles work the same way; use `"drive": "Chain"`, `"Belt"` or `"Shaft"`, and copy `dist` and `aim` from the Ninja so the camera moves closer. Aim for under 300,000 triangles and 3 MB per vehicle.
@@ -104,7 +94,6 @@ Ownership details and notes are plain text in `vehicle.json`. The site is public
 | `app/src/scene.ts` | Showroom rendering: camera, floor reflections, materials, quality levels |
 | `app/src/garage.ts` | The two walk-through garages: gliding, loading and unloading vehicles |
 | `app/src/gallery.ts`, `app/src/Media.tsx` | Photos and videos: keeping them on the device, and the Media tab |
-| `app/src/garage.ts` | The two walk-through garages: gliding, loading and unloading vehicles |
 | `app/src/vehicles/` | One folder per vehicle |
 | `app/public/showroom/` | Baked single showroom, made by `blender/showroom.py` |
 | `app/public/night/`, `app/public/warehouse/` | Baked garages, made by `blender\build-garage.ps1 night` (or `warehouse`) |
