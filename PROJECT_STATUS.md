@@ -38,9 +38,9 @@ Late frames (over 17.5 ms) while switching, on the same PC with its processor sl
 
 | | Before | Now |
 |---|---|---|
-| 6 steady taps on Next | 27, worst 108 ms | 14, worst 54 ms |
-| 8 rapid taps | 31, worst 87 ms | 12, worst 29 ms |
-| 6 long jumps, three to the heaviest vehicles | 102, worst 213 ms | 14, worst 33 ms |
+| 6 steady taps on Next | 27, worst 108 ms | 10, worst 46 ms |
+| 8 rapid taps | 31, worst 87 ms | 11, worst 33 ms |
+| 6 long jumps, three to the heaviest vehicles | 102, worst 213 ms | 12, worst 33 ms |
 
 Slowed four times there is one late frame (21 ms), at full speed none (worst 9 ms, warehouse).
 
