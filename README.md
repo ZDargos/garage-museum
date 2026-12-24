@@ -23,6 +23,24 @@ Settings, Garage chooses between three:
 - **Night garage** and **Warehouse**: every vehicle is parked in one long row, and the camera travels to the one you select. Only the vehicles around the selected one are loaded; the others are pictures until you get near them.
 - **Single showroom**: the original, with one vehicle at a time.
 
+## Photos and videos
+
+The Media tab shows each vehicle's photos and videos to anyone who opens the site. Adding and removing needs the family passcode, once per device.
+
+The files live in a separate public repository, [garage-media](https://github.com/ZDargos/garage-media), served by GitHub Pages. New ones reach other people after a minute or more. Photos are made smaller and lose their location on the way; videos keep their quality, lose their location, and may be up to 100 MB. Longer ones can be added as a YouTube link.
+
+**Set up or renew the upload key.** [Create a fine-grained key](https://github.com/settings/personal-access-tokens/new?name=garage-media&contents=write&expires_in=366) that has access to **only** `garage-media`, with Contents: Read and write. Then run
+
+```
+node media-key.mjs
+```
+
+and paste it. The script scrambles the key with a passcode and publishes only the scrambled version. To renew without changing the passcode, type the current one when asked. If the passcode gets out, delete the key on GitHub and make a new one with a new passcode.
+
+**When it is nearly full** (the app refuses uploads at 950 MB), create another repository like it, with the same files and GitHub Pages switched on, make a key for both, and add its name to `REPOS` in `app/src/uploads.ts`.
+
+`node uploads.check.mjs` in `app` checks the file handling.
+
 ## Bring back an older version
 
 The models and app from before the garages are kept under the git tag `before-garages`. To restore one vehicle, for example the IS 250, then publish:
@@ -81,6 +99,7 @@ Ownership details and notes are plain text in `vehicle.json`. The site is public
 | `app/` | The web app |
 | `app/src/scene.ts` | Showroom rendering: camera, floor reflections, materials, quality levels |
 | `app/src/garage.ts` | The two walk-through garages: gliding, loading and unloading vehicles |
+| `app/src/uploads.ts`, `app/src/Media.tsx` | Photos and videos: uploading, and the Media tab |
 | `app/src/vehicles/` | One folder per vehicle |
 | `app/public/showroom/` | Baked single showroom, made by `blender/showroom.py` |
 | `app/public/night/`, `app/public/warehouse/` | Baked garages, made by `blender\build-garage.ps1 night` (or `warehouse`) |

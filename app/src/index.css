@@ -230,6 +230,120 @@ canvas:focus-visible {
   -webkit-user-select: text;
 }
 
+/* --- photos and videos --- */
+.media p:empty {
+  display: none;
+}
+.media p {
+  margin: 8px 0;
+  line-height: 1.35;
+}
+.media .problem {
+  color: #ff9d92;
+  overflow-wrap: anywhere;
+}
+.add,
+.link {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  font-weight: 650;
+}
+.add {
+  background: var(--chalk);
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+.add:disabled {
+  background: #2a2d2f;
+  color: var(--chalk);
+}
+.link {
+  color: var(--steel);
+}
+.ask label {
+  color: var(--steel);
+}
+.ask input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 4px 0 8px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: #000;
+  color: var(--chalk);
+  font: 500 16px var(--text); /* under 16px an iPhone zooms in */
+  user-select: text;
+  -webkit-user-select: text;
+}
+.shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+.shots button {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #2a2d2f;
+}
+.shots p {
+  color: var(--steel);
+}
+.shots img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.time {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 2px 6px;
+  background: rgb(0 0 0 / 0.75);
+  font-size: 14px;
+}
+.viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: #000;
+  color: var(--chalk);
+  outline: none;
+}
+.frame {
+  position: absolute;
+  inset: var(--t) 0 calc(44px + var(--b));
+}
+.frame > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+.frame > p {
+  display: grid;
+  place-items: center;
+  color: var(--steel);
+}
+.viewer .bar {
+  height: calc(44px + var(--b));
+}
+
 /* --- collection --- */
 .strip {
   position: absolute;

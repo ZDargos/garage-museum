@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Media, Viewer } from './Media'
 import { Garage, STYLES, type Style } from './garage'
 import { Showroom, type Quality } from './scene'
 import { vehicles, type Vehicle } from './vehicles'
 import { saveVehicles } from './offline'
 
-const TABS = ['Specs', 'Ownership', 'Notes'] as const
+const TABS = ['Specs', 'Ownership', 'Media', 'Notes'] as const
 const OWNERSHIP = [
   ['owner', 'Owner'],
   ['acquired', 'Acquired'],
@@ -54,6 +55,7 @@ export default function App() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Specs')
   const [inspect, setInspect] = useState(false)
   const [settings, setSettings] = useState(false)
+  const [viewing, setViewing] = useState('')
   const [garage, setGarage] = useStored('garage', 'night')
   const [quality, setQuality] = useStored('quality', 'high')
   const [rotate, setRotate] = useStored('rotate', 'off')
@@ -223,6 +225,7 @@ export default function App() {
                 ))}
               </dl>
             )}
+            {tab === 'Media' && <Media car={car.id} open={setViewing} />}
             {tab === 'Notes' && <p className={car.notes ? 'notes' : 'notes blank'}>{car.notes || 'No notes for this one yet.'}</p>}
           </div>
         </aside>
@@ -264,6 +267,8 @@ export default function App() {
           <button onClick={() => setSettings(true)}>Settings</button>
         </div>
       </footer>
+
+      {viewing && <Viewer car={car.id} id={viewing} go={setViewing} close={() => setViewing('')} />}
 
       {settings && (
         <Settings close={() => setSettings(false)} garage={garage} setGarage={setGarage} quality={quality} setQuality={setQuality} rotate={rotate} setRotate={setRotate} saved={saved} />

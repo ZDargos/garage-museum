@@ -16,6 +16,7 @@
 
 ## Done
 
+- [x] Media tab: photos, videos and YouTube links for each vehicle, kept in the garage-media repository
 - [x] Night garage and warehouse with a gliding camera, chosen in Settings
 - [x] Warehouse objects: treaded tyres, worn paint, labelled boxes, tool board, draped dust sheets
 - [x] The same for the night garage, kept cleaner; every loaded vehicle now has its real reflection
