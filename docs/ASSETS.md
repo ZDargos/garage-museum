@@ -211,6 +211,10 @@ Taken from others, all under CC0 1.0 (free to use and share, no credit needed), 
 - Wheels that stand still while driving, because the model has them in one piece with the fork or frame: both on the ZX-9R, the rims on the Ninja 500 and ZX-10R (their tyres turn). The ZX-12R's front wheel has a hole under its fender, so it stands still too.
 - Speed and grip are a simple model fed with each vehicle's power and weight, not a simulation of the real vehicle.
 
+## Stunt games
+
+Made from scratch for this project, no outside assets: the three skies and the single clouds are calculated (`app/scripts/skies.mjs`), the courses are drawn by the app itself (`app/src/stunt.ts`, `app/src/sky.ts`), and the school bus is modelled by `blender/bus.py`; it is no particular make. The road surface reuses the track's Asphalt Track texture (CC0). The menu's pictures were taken in the games.
+
 ## Garages
 
 The single showroom (`blender/showroom.py`), the night garage and the warehouse (`blender/garage.py`) were made from scratch for this project, including their textures, lighting and wall art. No outside assets. The tyre treads and alloy wheels standing around in both garages are the ones made for the vehicles (`blender/wheels.py`); the dust sheets come from a cloth simulation. The night garage and warehouse take their mood from two Forza screenshots the owner supplied; nothing was copied out of those games.

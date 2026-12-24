@@ -16,6 +16,7 @@
 
 ## Done
 
+- [x] Game menu behind the Drive button, lap times, leaderboards with attempts, and three stunt games: Bus jump, Skybridge, Loop rush
 - [x] Doors on all 24 cars, with cleaner openings, inner sides and trunks; headlights that rise clear of the body; the ZX-10R upright; soft shadows that follow a leaning motorcycle; sharper steering that depends on speed; a steering wheel, handlebars and pedals to hold (the version before is under the git tag `before-games`)
 - [x] Race track: a Drive button, lights and drive-off, a circuit to drive on by hand or automatically (the version before is under the git tag `before-track`)
 - [x] Pop-up headlights on the MR2, as a trial for moving parts

@@ -4,7 +4,7 @@ Updated 24 December 2026.
 
 **Live:** https://zdargos.github.io/garage-museum/
 
-**Working:** all 41 vehicles as an installable web app, in three Forza-style garages chosen in Settings: a night garage and a warehouse, where the camera travels along one long row, and the original single showroom. **Drive** takes any of them to a race track.
+**Working:** all 41 vehicles as an installable web app, in three Forza-style garages chosen in Settings: a night garage and a warehouse, where the camera travels along one long row, and the original single showroom. **Drive** opens a game menu: a race track with lap times, and three stunt games (Bus jump, Skybridge, Loop rush), each with a leaderboard for all vehicles.
 
 ## Checked, on a PC browser at iPhone size (852 × 393 and 393 × 852)
 
@@ -12,6 +12,8 @@ Updated 24 December 2026.
 - Drag, pinch, double-tap, tapping doors, lids and pop-up headlights open and shut on all 24 cars, Inspect, tabs, settings and credits
 - Drive, in all three garages, in landscape and portrait: doors close, the vehicle lights up and leaves, autopilot, steering, gas and brake by touch and by keyboard, back to the same spot, a second trip without extra memory, and recovery when the graphics memory is lost on the track
 - All 41 vehicles drive a full lap on autopilot without leaving the road or touching a barrier (`node scripts/laps.mjs`, 59 to 82 seconds); lamps and turning wheels looked at on all 41
+- All 41 vehicles through the three stunt games, both as a calculation (`node scripts/stunts.mjs`: from start to result) and in the app (up to a jump, a gap and a loop)
+- The games by touch and keyboard, in landscape and portrait: lights, gas, brake, steering, nitro, restart, result, leaderboard, menu, back to the garage; lap clock, attempts and best laps on the track
 - Portrait: the interface turns sideways and touch directions follow
 - Walking past all 41 vehicles twice leaves memory use unchanged; so does switching through them in the single showroom
 - Changing course midway, the short way round from 1 to 41, a vehicle that is not saved yet, and switching garages
@@ -55,7 +57,7 @@ Slowed four times there is one late frame (21 ms), at full speed none (worst 9 m
 
 ## Size
 
-About 140 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each, their light versions 0.8 MB on average. The walk-through garages keep about four full vehicles in memory (three on Battery saver), the single showroom one.
+About 157 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB each, their light versions 0.8 MB on average. The walk-through garages keep about four full vehicles in memory (three on Battery saver), the single showroom one.
 
 ## Decisions
 
@@ -64,6 +66,7 @@ About 140 MB in total, all of it saved on the phone. Vehicles are 0.6 to 4.7 MB 
 - **Walk-through garages are one three-bay section, repeated:** 41 bays cost no more than three. Vehicles the camera flies past are light versions; full models load only around the selected one.
 - **Showroom light is baked in Blender:** realistic light at almost no cost to the phone.
 - **The race track's light is baked too,** and nothing on it moves but the vehicle, whose wheels, steering and lean are worked out on the graphics chip.
+- **Records stay on the device,** in the browser's storage: no account, no server. Clearing the app's data clears them.
 - **Draws only while something moves:** a resting showroom uses next to no battery.
 - **Most vehicles are edited versions of close relatives** (the Sequoia was a Tundra, the Cobalt a Pontiac G5, several motorcycles are other makes; the Ninja H2 is only a stand-in): see `docs/ASSETS.md`.
 

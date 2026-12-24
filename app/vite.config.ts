@@ -25,7 +25,7 @@ export default defineConfig({
       },
       workbox: {
         // app shell and garages; vehicles go to their own cache (src/offline.ts)
-        globPatterns: ['**/*.{js,css,html,woff2,png}', '{showroom,night,warehouse,track}/*'],
+        globPatterns: ['**/*.{js,css,html,woff2,png}', '{showroom,night,warehouse,track,sky,games}/*'],
         globIgnores: ['**/*-ext-*.woff2', '**/*cyrillic*', '**/*greek*', '**/*vietnamese*'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         runtimeCaching: [

@@ -29,6 +29,7 @@ const WORLD = 'vWorld = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = p
 
 /** The race track and everything round it. */
 export class Track {
+  private around?: { texture: THREE.Texture; dispose(): void } // what the surroundings reflect
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(40, 2, 0.3, 4200)
   layout!: Layout
@@ -96,7 +97,8 @@ export class Track {
     const around = new THREE.Scene()
     around.add(this.dome(sky, true))
     const pmrem = new THREE.PMREMGenerator(renderer)
-    this.scene.environment = pmrem.fromScene(around, 0, 0.1, 100, { size: 512 } as never).texture
+    this.around = pmrem.fromScene(around, 0, 0.1, 100, { size: 512 } as never)
+    this.scene.environment = this.around.texture
     pmrem.dispose()
     for (const t of maps) renderer.initTexture(t)
     await renderer.compileAsync(this.scene, this.camera)
@@ -346,7 +348,7 @@ export class Track {
       m.material.dispose()
       for (const u of Object.values(m.material.uniforms ?? {})) if (u.value instanceof THREE.Texture) u.value.dispose()
     })
-    this.scene.environment?.dispose()
+    this.around?.dispose() // the texture alone would leave its buffers behind
     this.shadow.dispose()
   }
 }

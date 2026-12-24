@@ -14,7 +14,7 @@ No Mac, Xcode, developer account or renewals are involved. New versions arrive o
 
 ## Controls
 
-Drag to turn the vehicle, pinch to zoom, double-tap to reset. On every car, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. **Drive** starts the vehicle and takes it to the race track. If the phone's rotation is locked, the app turns itself sideways.
+Drag to turn the vehicle, pinch to zoom, double-tap to reset. On every car, tap a door, trunk, tailgate or hood to open or close it, and tap the front of the MR2, the Corvette C5 or either 1991 3000GT to raise or lower the headlights. Everything closes when you go to another vehicle. **Inspect** hides the panels. **Drive** opens the game menu: the race track and three stunt games. If the phone's rotation is locked, the app turns itself sideways.
 
 ## Garages
 
@@ -25,7 +25,19 @@ Settings, Garage chooses between three:
 
 ## Race track
 
-**Drive** closes whatever is open, switches the lights on and drives the vehicle out of the garage and onto the circuit, where it laps by itself. Slide the left thumb to steer and use the pedals on the right, and you are driving; **Autodrive** hands it back. On a PC: arrow keys or WASD, and Esc to leave. Power and weight come from each vehicle's specs, so they differ. There is no sound.
+Starting a drive closes whatever is open, switches the lights on and drives the vehicle out of the garage. On the circuit it laps by itself. Slide the left thumb to steer and use the pedals on the right, and you are driving; **Autodrive** hands it back. On a PC: arrow keys or WASD, and Esc to leave. Power and weight come from each vehicle's specs, so they differ. There is no sound.
+
+The lap clock starts anew each time you cross the finish line. Only laps you drive yourself from line to line count; each one begun is an attempt.
+
+## Stunt games
+
+- **Bus jump** (night): down a runway, off a ramp, over a row of school buses. The next row is always one bus longer than your best flight. In the air, let go, then press gas to flip back or brake to flip forward. A point for every foot, 100 for every flip you land; land on your wheels or it does not count.
+- **Skybridge** (day): each gap is wider than the last, and the road falls away behind you. Blue pads push; landing straight fills the nitro.
+- **Loop rush** (dusk): loops, a corkscrew, a banked wall, a dive and a leap against the clock. Falling off sends you back to the last ring.
+
+All three start at the lights: press gas just as they turn green for a perfect start; hold it too early and the wheels spin. Nitro has its own button (Shift on a PC).
+
+Every game has a leaderboard of all 41 vehicles with best result and attempts. It is kept in the browser's storage on the device, like the photos, so each phone has its own.
 
 ## Photos and videos
 
@@ -115,6 +127,9 @@ Ownership details and notes are plain text in `vehicle.json`. The site is public
 | `app/src/vehicles/` | One folder per vehicle |
 | `app/src/trip.ts`, `app/src/track.ts`, `app/src/driver.ts`, `app/src/Controls.tsx` | Driving: the trip out of the garage and back, the circuit, how vehicles move and the autopilot, the buttons |
 | `app/public/track/` | The circuit: drawn and lit by `blender/track.py` (jobs `layout`, `light`, `export`; trees by `blender/trees.py`), packed by `app/scripts/track.mjs`, its boards drawn by `app/scripts/signs.mjs`. `node scripts/laps.mjs` lets every vehicle drive a lap. |
+| `app/src/stunt.ts`, `app/src/sky.ts` | The stunt games: courses and rules; how they look. `node scripts/stunts.mjs` sends every vehicle through all three. |
+| `app/src/Menu.tsx`, `app/src/Score.tsx`, `app/src/records.ts` | Game menu and leaderboard; score, messages and result; what is kept of them |
+| `app/public/sky/`, `app/public/games/` | Skies painted by `app/scripts/skies.mjs`, the bus made by `blender/bus.py`; pictures for the menu, taken in the games |
 | `app/public/showroom/` | Baked single showroom, made by `blender/showroom.py` |
 | `app/public/night/`, `app/public/warehouse/` | Baked garages, made by `blender\build-garage.ps1 night` (or `warehouse`) |
 | `blender/` | Model and lighting scripts |

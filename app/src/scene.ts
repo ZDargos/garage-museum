@@ -3,7 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { Machine } from './driver'
-import type { Spots, Stage, Trip } from './trip'
+import type { Play } from './records'
+import type { Setup, Spots, Stage, Trip } from './trip'
 import type { Picture, Unpacked } from './unpack'
 
 export type Quality = 'high' | 'saver'
@@ -236,6 +237,7 @@ const LAYER = { mirrorRest: 0, mirrorMoving: 1, floor: 2, rest: 3, moving: 4 }
 const EVERY = [LAYER.mirrorRest, LAYER.mirrorMoving]
 
 export class Showroom {
+  private around?: { texture: THREE.Texture; dispose(): void } // what the surroundings reflect
   protected renderer: THREE.WebGLRenderer
   protected scene = new THREE.Scene()
   protected camera = new THREE.PerspectiveCamera(28, 2, 0.1, 40)
@@ -352,7 +354,8 @@ export class Showroom {
     this.sky = hdr
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     hdr.mapping = THREE.EquirectangularReflectionMapping
-    this.scene.environment = pmrem.fromEquirectangular(hdr).texture
+    this.around = pmrem.fromEquirectangular(hdr)
+    this.scene.environment = this.around.texture
     hdr.dispose()
     pmrem.dispose()
   }
@@ -532,8 +535,8 @@ export class Showroom {
   trip?: Trip
   private tell?: (stage: Stage) => void
 
-  /** Closes the selected vehicle, starts it and drives it off to the race track; tell hears how far it has got. */
-  async drive(id: string, spots: Spots, machine: Machine, tell: (stage: Stage) => void) {
+  /** Closes the selected vehicle, starts it and drives it off to the race track or a stunt game; tell hears how far it has got. */
+  async drive(id: string, spots: Spots, machine: Machine, play: Play, setup: Setup, tell: (stage: Stage) => void) {
     const { Trip } = await import('./trip')
     for (let i = 0; i < 100 && !this.selected && !this.gone; i++) await new Promise((r) => setTimeout(r, 100)) // still arriving
     const { selected, parts, goal, home } = this
@@ -543,7 +546,7 @@ export class Showroom {
     const yaw = this.row ? home.yaw : 0.75
     Object.assign(goal, home, { yaw: yaw + Math.round((this.now.yaw - yaw) / (2 * Math.PI)) * 2 * Math.PI })
     this.tell = tell
-    this.trip = new Trip(this, selected, id, spots, machine, tell)
+    this.trip = new Trip(this, selected, id, spots, machine, play, setup, tell)
     this.wake()
   }
 
@@ -863,7 +866,7 @@ export class Showroom {
     this.loadId++
     this.clearCar()
     dispose(this.scene)
-    this.scene.environment?.dispose()
+    this.around?.dispose() // the texture alone would leave its buffers behind
     this.mirror.dispose()
     this.rest.dispose()
     this.backdrop.material.uniforms.tRest.value.dispose()

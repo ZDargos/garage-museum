@@ -44,4 +44,28 @@ for (const steer of [1, -1, 0.2, -0.2, 0]) {
 car.place(-9)
 for (let i = 0; i < 60; i++) car.advance(DT, { steer: 0, gas: 0, brake: 1 })
 assert(car.speed < -1, 'the brake reverses at a standstill')
+
+// the lap clock starts anew at the line, whatever the frame rate, and going back over it gains nothing
+const laps = (dt) => {
+  car.place(-9)
+  const times = []
+  for (let t = 0; t < 230 && times.length < 3; t += dt) {
+    car.advance(dt, car.auto())
+    if (car.crossed) times.push(car.crossed.time)
+    car.crossed = undefined
+  }
+  return times
+}
+const [fine, coarse] = [laps(1 / 120), laps(1 / 60)]
+assert(fine[0] === undefined && fine[1] > 50 && fine[2] > 50 && fine[2] < fine[1] + 3, `laps ${fine}`)
+assert(Math.abs(fine[2] - coarse[2]) < 0.4, `the frame rate changes the lap: ${fine} and ${coarse}`)
+assert(car.lap < 0.1, 'the clock starts anew')
+let crossed = 0
+for (const [gas, brake, seconds] of [[0, 1, 14], [1, 0, 12]])
+  for (let i = 0; i < seconds * 60; i++) {
+    car.advance(DT, { steer: car.auto().steer * (gas ? 1 : 0), gas, brake })
+    if (car.crossed) crossed++
+    car.crossed = undefined
+  }
+assert(crossed === 0, 'back and forth over the line is no lap')
 console.log('all checks passed')

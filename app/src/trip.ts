@@ -1,12 +1,19 @@
 import * as THREE from 'three'
-import { Driver, type Input, type Machine } from './driver'
+import { Driver, type Machine } from './driver'
+import type { Play } from './records'
 import type { Showroom } from './scene'
 import { SHADOW } from './shadow'
+import { Arena, Flames } from './sky'
+import { course, Stunt, type Course, type Event, type Pilot, type V3 } from './stunt'
 import { Track } from './track'
 
 /** Where the wheels and lamps are; scripts/spots.mjs finds them. */
 export type Spots = { wheels: number[][]; lamps: number[][] }
 export type Stage = 'leaving' | 'dark' | 'track' | 'failed'
+/** lap: the finish line was crossed. own: the lap behind it was driven by hand all the way; next: whether the new one starts by hand. */
+export type News = Event | { kind: 'lap'; time?: number; own: boolean; next: boolean }
+/** What a stunt game needs to know: how many buses, and the lines to draw where others have landed. */
+export type Setup = { row: number; lines: { feet: number; name: string; colour: string }[] }
 
 const STILL = /^(paint|glass|privacy|tint|lens|body|fairing|shell|plate|letters|seat|saddle|dash|screen|headliner|carpet|cloth|interior|reflector|lamps|zx10r)/i
 const ZOOM = 5.2 // seconds the camera takes to come down
@@ -152,13 +159,23 @@ class Lamps {
   }
 }
 
-/** One drive: out of the garage, round the track for as long as you like, and back. */
+/** One drive: out of the garage, round the track or through one of the stunt games for as long as you like, and back. */
 export class Trip {
   onTrack = false
   auto = true
-  input: Input = { steer: 0, gas: 0, brake: 0 }
-  driver?: Driver
-  private track = new Track()
+  input: Pilot = { steer: 0, gas: 0, brake: 0, nitro: false }
+  play: Play
+  hear?: (news: News) => void
+  driver?: Driver // on the race track
+  stunt?: Stunt // in the other games
+  private track?: Track
+  private arena?: Arena
+  private course?: Course
+  private flames?: Flames
+  private setup: Setup
+  private own = false
+  private tempo = 1
+  private rockets = 0 // seconds of fireworks left
   private ready = false
   private failed = false
   private age = 0
@@ -189,8 +206,10 @@ export class Trip {
   private machine: Machine
   private tell: (stage: Stage) => void
 
-  constructor(room: Showroom, model: THREE.Object3D, id: string, spots: Spots, machine: Machine, tell: (stage: Stage) => void) {
+  constructor(room: Showroom, model: THREE.Object3D, id: string, spots: Spots, machine: Machine, play: Play, setup: Setup, tell: (stage: Stage) => void) {
     this.room = room
+    this.play = play
+    this.setup = setup
     this.model = model
     this.id = id
     this.spots = spots
@@ -234,10 +253,21 @@ export class Trip {
       put()
       this.model.add(this.lamps.group)
       this.room.changed()
-      await this.track.load(renderer, this.room.stage.quality)
-      if (this.gone) return
-      await renderer.compileAsync(this.model, this.track.camera, this.track.scene)
-      this.driver = new Driver(this.track.layout, this.machine)
+      if (this.play === 'race') {
+        const track = (this.track = new Track())
+        await track.load(renderer, this.room.stage.quality)
+        if (this.gone) return
+        await renderer.compileAsync(this.model, track.camera, track.scene)
+        this.driver = new Driver(track.layout, this.machine)
+      } else {
+        this.auto = false
+        this.course = course(this.play)
+        const arena = (this.arena = new Arena(this.play, this.course))
+        await arena.load(renderer, this.room.stage.quality)
+        if (this.gone) return
+        await renderer.compileAsync(this.model, arena.camera, arena.scene)
+        this.again(this.setup)
+      }
       this.ready = true
     } catch (e) {
       console.error(e)
@@ -278,6 +308,24 @@ export class Trip {
     return true
   }
 
+  /** A new attempt at a stunt game. */
+  again(setup: Setup) {
+    this.setup = setup
+    if (this.play === 'race') return
+    this.stunt = new Stunt(this.play, this.machine, setup.row, this.course)
+    Object.assign(this.input, { steer: 0, gas: 0, brake: 0, nitro: false })
+    this.tempo = 1
+    this.rockets = 0
+    this.arena!.reset()
+    if (this.play !== 'jump') return
+    this.arena!.setRow(setup.row)
+    this.arena!.records(setup.lines)
+  }
+  /** Fireworks for a record. */
+  celebrate() {
+    this.rockets = 2.6
+  }
+
   private spin(metres: number) {
     const { roll } = this.uniforms
     this.spots.wheels.forEach(([, r], i) => {
@@ -298,7 +346,19 @@ export class Trip {
       this.patch.updateMatrix()
       Object.assign(this.patch.material, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -30, needsUpdate: true })
     }
-    this.track.scene.add(this.rig)
+    ;(this.track ?? this.arena)!.scene.add(this.rig)
+    if (this.arena) {
+      if (this.patch) {
+        // the course draws it itself, on whatever is below
+        this.patch.visible = false
+        this.arena.uniforms.tPatch.value = this.patch.material.map
+      }
+      const [, rear] = this.spots.lamps
+      const z = this.box.min.z + 0.06
+      const side = Math.min(0.62, Math.abs(rear[0]) * 0.75)
+      this.flames = new Flames(this.machine.bike ? [[-0.17, 0.5, z + 0.35]] : [[side, 0.3, z], [-side, 0.3, z]])
+      this.body.add(this.flames.group)
+    }
     this.model.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined
       if (this.looks.has(o as THREE.Mesh) && m && !m.transparent) o.layers.enable(SHADOW)
@@ -307,15 +367,16 @@ export class Trip {
     this.room.alone(true)
     this.pace = 0
     this.zoom = still ? ZOOM : 0
-    this.lag = this.driver!.heading
+    if (this.driver) this.lag = this.driver.heading
     this.frame(1 / 60)
     this.tell('track')
   }
 
-  /** On the track: one picture. */
+  /** Out there: one picture. */
   frame(dt: number) {
-    const { track, machine } = this
-    const driver = this.driver!
+    if (this.stunt) return this.perform(dt)
+    const { machine } = this
+    const [track, driver] = [this.track!, this.driver!]
     const { renderer, size } = this.room.stage
     this.zoom += dt
     const red = Math.min(5, Math.floor((this.zoom - LIGHTS) / 0.6) + 1)
@@ -323,7 +384,14 @@ export class Trip {
     track.setLights(go ? 0 : Math.max(0, red))
     const input = !go && this.auto ? { steer: 0, gas: 0, brake: 0 } : this.auto ? driver.auto() : this.input
     // small steps, so that a late frame does not change the driving
-    for (let left = dt; left > 1e-6; left -= 1 / 120) driver.advance(Math.min(left, 1 / 120), input)
+    for (let left = dt; left > 1e-6; left -= 1 / 120) {
+      driver.advance(Math.min(left, 1 / 120), input)
+      if (this.auto) this.own = false
+      if (!driver.crossed) continue
+      this.hear?.({ kind: 'lap', time: driver.crossed.time, own: this.own, next: !this.auto })
+      driver.crossed = undefined
+      this.own = !this.auto
+    }
     this.spin(driver.speed * dt)
 
     const { rig, uniforms } = this
@@ -361,10 +429,83 @@ export class Trip {
     renderer.toneMappingExposure = toneMappingExposure
   }
 
+  /** In a stunt game: one picture. */
+  private perform(dt: number) {
+    const { rig, body, uniforms, machine } = this
+    const [arena, stunt] = [this.arena!, this.stunt!]
+    const { renderer, size } = this.room.stage
+    this.zoom += dt
+    // the big jump runs in slow motion
+    const slow = this.play === 'jump' && stunt.state === 'air' && !stunt.result ? 0.6 : 1
+    this.tempo += (slow - this.tempo) * (1 - Math.exp(-dt * 7))
+    dt *= this.tempo
+    for (let left = dt; left > 1e-6; left -= 1 / 120) stunt.advance(Math.min(left, 1 / 120), this.input)
+    const { p, f, u, speed, state } = stunt
+    this.spin((state === 'wreck' ? speed * 0.3 : speed) * dt)
+
+    // it turns about its middle, not about its tyres
+    const [up, ahead] = [new THREE.Vector3(...u), new THREE.Vector3(...f)]
+    rig.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, ahead), up, ahead))
+    rig.position.set(...p).addScaledVector(new THREE.Vector3(...stunt.ground.u), 0.55).addScaledVector(up, -0.55)
+    const { bike, base } = machine
+    const firm = state === 'road' || state === 'wait'
+    const side = firm ? stunt.steer * Math.min(1, Math.abs(speed) / 14) : 0
+    this.swing += (side - this.swing) * (1 - Math.exp(-dt * 8))
+    const lean = bike ? -0.55 * this.swing : 0
+    body.rotation.z = lean
+    body.position.set(this.round * Math.sin(lean), this.round * (1 - Math.cos(lean)) - (bike ? 0 : 0.035 * stunt.squat), 0)
+    uniforms.roll.value.z = bike ? 0 : THREE.MathUtils.clamp(stunt.steer * 0.42 * Math.min(1, 14 / Math.max(6, Math.abs(speed))) * Math.min(1, base / 2.6), -0.45, 0.45)
+    const jitter = Math.sin(this.zoom * 61) * (0.0012 + 0.006 * stunt.scrape) * Math.min(1, Math.abs(speed) / 12)
+    uniforms.sway.value.set(bike ? 0 : this.swing * 0.05 + jitter, bike ? 0 : (firm ? -THREE.MathUtils.clamp(stunt.pull, -10, 9) * 0.0028 : 0) + jitter * 0.6, 0)
+    this.lamps.brake += ((this.input.brake > 0.05 || state === 'wait' ? 1 : 0) - this.lamps.brake) * (1 - Math.exp(-dt * 25))
+    this.lamps.on = 1
+    this.flames!.update(dt, stunt.boost)
+    rig.updateMatrixWorld(true)
+
+    for (const e of stunt.events.splice(0)) {
+      if (e.kind === 'land') {
+        arena.shake = Math.max(arena.shake, Math.min(1, e.hard / 13))
+        if (e.hard > 5) this.sparks(26, 5)
+      }
+      if (e.kind === 'pad') arena.burst(p, [stunt.v[0], 2, stunt.v[2]], 30, '#3fd8ff', 7, 0.6)
+      if (e.kind === 'back') arena.reset()
+      this.hear?.(e)
+    }
+    if (state === 'wreck' && stunt.scrape > 0.9) arena.shake = Math.max(arena.shake, 0.6)
+    if (stunt.scrape > 0.25 && Math.abs(speed) > 4) this.sparks(Math.random() < stunt.scrape ? 3 : 1, 3)
+    if (this.rockets > 0) {
+      const before = Math.floor(this.rockets * 4)
+      this.rockets -= dt
+      if (Math.floor(this.rockets * 4) !== before) {
+        const { t, l } = stunt.course.frame(stunt.s)
+        const [far, aside, high] = [16 + Math.random() * 24, (Math.random() - 0.5) * 34, 9 + Math.random() * 11]
+        arena.burst([0, 1, 2].map((i) => p[i] + t[i] * far + l[i] * aside + (i === 1 ? high : 0)) as V3, [0, 2, 0], 70, ['#ffb347', '#ff4c3b', '#5fd4ff', '#fff2c8'][before % 4], 13, 1.5)
+      }
+    }
+
+    arena.update(renderer, dt, stunt, body.matrixWorld, this.box)
+    arena.chase(dt, stunt, machine, size.w / size.h)
+    const { camera } = arena
+    this.lamps.update(camera, true)
+    camera.userData.pixel = 2000 / (camera.projectionMatrix.elements[5] * renderer.domElement.height)
+    const { toneMappingExposure } = renderer
+    renderer.toneMappingExposure = arena.exposure
+    renderer.render(arena.scene, camera)
+    renderer.toneMappingExposure = toneMappingExposure
+  }
+
+  private sparks(n: number, wide: number) {
+    const { p, f, u, speed, d, course: c, s } = this.stunt!
+    // at the side that touches the edge, otherwise below it
+    const { l } = c.frame(s)
+    const at = Math.abs(d) > c.half[Math.min(c.length, Math.max(0, Math.floor(s)))] - 1.4 ? Math.sign(d) * 0.9 : (Math.random() - 0.5) * 1.4
+    this.arena!.burst([0, 1, 2].map((i) => p[i] + l[i] * at + u[i] * 0.08 - f[i] * Math.random() * 1.5) as V3, [0, 1, 2].map((i) => f[i] * speed * 0.55 + u[i] * 2) as V3, n, '#ffa63d', wide, 0.55)
+  }
+
   /** The camera: down from the sky at first, then behind the vehicle. */
   private chase(dt: number) {
-    const { track, machine } = this
-    const driver = this.driver!
+    const { machine } = this
+    const [track, driver] = [this.track!, this.driver!]
     const { camera } = track
     const off = Math.atan2(Math.sin(driver.heading - this.lag), Math.cos(driver.heading - this.lag))
     this.lag += off * (1 - Math.exp(-dt * 4.2))
@@ -396,7 +537,7 @@ export class Trip {
     return this.machine.bike
   }
   get speed() {
-    return this.driver?.speed ?? 0
+    return (this.driver ?? this.stunt)?.speed ?? 0
   }
 
   /** Puts the vehicle back where it was. */
@@ -406,6 +547,7 @@ export class Trip {
       this.model.remove(this.lamps.group)
       if (this.patch) {
         this.model.add(this.patch)
+        this.patch.visible = true
         this.patch.position.set(0, 0.004, 0)
         this.patch.rotation.set(0, 0, 0)
         this.patch.updateMatrix()
@@ -420,7 +562,9 @@ export class Trip {
       }
     }
     this.lamps.dispose()
-    this.track.dispose()
+    this.track?.dispose()
+    this.arena?.dispose()
+    this.flames?.dispose()
     if (this.onTrack) this.room.alone(false)
     this.room.changed()
   }

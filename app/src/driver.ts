@@ -52,6 +52,11 @@ export class Driver {
   d = 0 // metres left of the middle
   bump = 0 // how hard it has just touched a barrier
   rough = false // off the road
+  clock = 0
+  crossed?: { time?: number } // set when it crosses the finish line, with the time of the lap behind it; whoever reads it clears it
+  private begun?: number
+  private gone = 0 // metres since the line, over all laps, less what it drove backwards
+  private next = 0 // when that much is reached, a lap begins
   private i = 0
   private n: number
   private step: number
@@ -96,6 +101,13 @@ export class Driver {
     const [dx, dy] = this.dirs[this.i]
     this.heading = Math.atan2(dx, -dy)
     this.locate()
+    const { length } = this.layout
+    Object.assign(this, { begun: undefined, crossed: undefined, next: 0, gone: this.s > length / 2 ? this.s - length : this.s })
+    if (this.gone > 0) this.next = length
+  }
+  /** Seconds since it last crossed the finish line. */
+  get lap() {
+    return this.begun === undefined ? undefined : this.clock - this.begun
   }
 
   /** A place on the track in the app's coordinates. */
@@ -183,9 +195,24 @@ export class Driver {
     const slip = this.bend * base * 0.5 * Math.sign(this.speed)
     this.x += Math.sin(this.heading - slip * 0.2) * this.speed * dt
     this.z += Math.cos(this.heading - slip * 0.2) * this.speed * dt
+    const from = this.s
     this.locate()
+    this.time(dt, from)
     this.walls()
     this.bump *= Math.exp(-dt * 6)
+  }
+
+  /** The clock starts anew at the finish line, to the thousandth; turning round there gains nothing. */
+  private time(dt: number, from: number) {
+    const { length } = this.layout
+    this.clock += dt
+    const on = mod(this.s - from + length / 2, length) - length / 2
+    this.gone += on
+    if (on <= 0 || this.gone < this.next) return
+    const at = this.clock - (dt * (this.gone - this.next)) / on
+    this.crossed = { time: this.begun === undefined ? undefined : at - this.begun }
+    this.begun = at
+    this.next += length
   }
 
   /** Barriers let it slide along but not through. */

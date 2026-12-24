@@ -92,6 +92,35 @@ export function Pedal({ name, kind, press }: { name: string; kind: 'gas' | 'brak
   )
 }
 
+/** The bottle that pushes. */
+export function Nitro({ press }: { press: (on: boolean) => void }) {
+  const hold = (e: React.PointerEvent<HTMLElement>, on: boolean) => {
+    e.currentTarget.toggleAttribute('data-held', on)
+    press(on)
+  }
+  return (
+    <button
+      className="pedal nitro"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        hold(e, true)
+      }}
+      onPointerUp={(e) => hold(e, false)}
+      onPointerCancel={(e) => hold(e, false)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+        {METAL}
+        <circle cx="48" cy="48" r="45" fill="url(#alloy)" stroke="#0b0c0d" strokeWidth="2.5" />
+        <circle cx="48" cy="48" r="36" fill="#0c3a66" stroke="#0b0c0d" strokeWidth="2" />
+        <circle cx="48" cy="48" r="33" fill="none" stroke="#4fc3ff" strokeWidth="2.5" />
+        <path d="M50 17 L31 48 H45 L42 66 L64 36 H50 Z" fill="#e9f7ff" />
+      </svg>
+      <span>Nitro</span>
+    </button>
+  )
+}
+
 const TOP = 200 // mph at the end of the dial
 const on = (mph: number, r: number) => {
   const a = ((mph / TOP) * 240 - 210) * (Math.PI / 180)

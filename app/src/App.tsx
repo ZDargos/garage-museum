@@ -2,9 +2,12 @@ import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from '
 import { Controls } from './Controls'
 import { machine } from './driver'
 import { Media, Viewer } from './Media'
+import { Board, Menu } from './Menu'
+import { Score } from './Score'
 import { Garage, STYLES, type Style } from './garage'
+import { board, entry, type Play } from './records'
 import { Showroom, type Quality } from './scene'
-import type { Stage } from './trip'
+import type { Setup, Stage } from './trip'
 import { vehicles, type Vehicle } from './vehicles'
 import { saveVehicles } from './offline'
 
@@ -19,6 +22,17 @@ const OWNERSHIP = [
 ] as const
 
 const assets = (v: Vehicle) => ({ model: v.modelUrl, light: v.lightUrl, shadow: v.shadowUrl, yaw: v.yaw, dist: v.dist, aim: v.aim })
+
+/** The next row of buses is one longer than this vehicle has cleared; its best jump and the best of all are drawn on the ground. */
+function setup(car: Vehicle): Setup {
+  const mine = entry('jump', car.id)
+  const [first] = board('jump')
+  const lines = []
+  const feet = (e: { best?: number; flips?: number }) => (e.best ?? 0) - 100 * (e.flips ?? 0)
+  if (mine.best !== undefined) lines.push({ feet: feet(mine), name: 'Your best', colour: '#ff5a48' })
+  if (first && first.id !== car.id) lines.push({ feet: feet(first), name: vehicles.find((v) => v.id === first.id)?.model ?? 'Best of all', colour: '#e8cf8a' })
+  return { row: Math.min(170, Math.max(30, (mine.row ?? 0) + 1)), lines }
+}
 
 const read = (key: string, fallback: string) => localStorage.getItem(key) ?? fallback
 
@@ -61,6 +75,9 @@ export default function App() {
   const [viewing, setViewing] = useState('')
   const [trip, setTrip] = useState<Stage | 'waiting' | ''>('') // how far a drive has got
   const [notice, setNotice] = useState('')
+  const [play, setPlay] = useStored('play', 'race') // what was driven last
+  const [open, setOpen] = useState<'menu' | 'board' | ''>('')
+  const [round, setRound] = useState(0) // attempts on this trip; each starts with a clean scoreboard
   const [garage, setGarage] = useStored('garage', 'night')
   const [quality, setQuality] = useStored('quality', 'high')
   const [rotate, setRotate] = useStored('rotate', 'off')
@@ -145,17 +162,26 @@ export default function App() {
 
   const step = useCallback((d: number) => setIndex((i) => (i + d + vehicles.length) % vehicles.length), [])
 
-  const drive = () => {
+  const drive = (what: Play) => {
+    setPlay(what)
+    setOpen('')
+    if (trip === 'track' && room.current?.trip?.play === what && what !== 'race') return again()
+    if (trip) room.current?.comeBack() // from one game to another
     setTrip('waiting')
     setNotice('')
-    void room.current?.drive(car.id, car.spots, machine(car, car.spots.wheels), (stage) => {
+    void room.current?.drive(car.id, car.spots, machine(car, car.spots.wheels), what, setup(car), (stage) => {
       if (stage !== 'failed') return setTrip(stage)
       room.current?.comeBack()
       setTrip('')
-      setNotice('The race track could not open. Try again; the first time needs internet.')
+      setNotice('That could not open. Try again; the first time needs internet.')
     })
   }
+  const again = () => {
+    room.current?.trip?.again(setup(car))
+    setRound((n) => n + 1)
+  }
   const comeBack = useCallback(() => {
+    setOpen('')
     setTrip('dark')
     setTimeout(() => {
       room.current?.comeBack()
@@ -241,7 +267,14 @@ export default function App() {
           <p role="status">{error || (busy ? 'Bringing it in' : '')}</p>
         </div>
       </div>
-      {trip === 'track' && <Controls trip={room.current!.trip!} portrait={portrait} back={comeBack} />}
+      {trip === 'track' && (
+        <div inert={!!open}>
+          <Controls key={`c${round}`} trip={room.current!.trip!} portrait={portrait} back={comeBack} again={again} />
+          <Score key={`s${round}`} trip={room.current!.trip!} id={car.id} again={again} ranking={() => setOpen('board')} menu={() => setOpen('menu')} back={comeBack} />
+        </div>
+      )}
+      {open === 'menu' && <Menu car={car} first={play as Play} start={drive} close={trip ? comeBack : () => setOpen('')} />}
+      {open === 'board' && <Board car={car} first={play as Play} close={() => setOpen('')} />}
 
       {car && (
         <header className="top">
@@ -302,7 +335,7 @@ export default function App() {
         {saved && !notice && <span className="saved">{saved[0] === saved[1] ? 'Saved on this phone' : `Saving ${saved[0]} of ${saved[1]}`}</span>}
         <div className="actions">
           {car && (
-            <button disabled={busy} onClick={drive}>
+            <button disabled={busy} onClick={() => setOpen('menu')}>
               Drive
             </button>
           )}
@@ -428,6 +461,8 @@ function Settings(p: {
           ? `${p.saved[0]} of ${p.saved[1]} vehicles are saved on this phone.`
           : 'Vehicles are saved on this phone once the app is opened from its published address.'}
       </p>
+      <h3>Records</h3>
+      <p>Best runs and attempts are kept on this phone only.</p>
       <h3>Model credits</h3>
       {vehicles.map((v) => (
         <p key={v.id}>
@@ -451,7 +486,7 @@ function Settings(p: {
         <a href="https://ambientcg.com" target="_blank" rel="noreferrer">
           ambientCG
         </a>{' '}
-        (both CC0). The circuit and everything built on it were made for this app, and the brands on its boards are invented.
+        (both CC0). The circuit and everything built on it were made for this app, and the brands on its boards are invented. So were the skies, courses and buses of the three games.
       </p>
       <p>A personal, noncommercial project. Not affiliated with any manufacturer.</p>
     </dialog>
