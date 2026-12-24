@@ -18,11 +18,13 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 // millimetres of error (must match LEVELS in scene.ts), and how far a surface's direction may bend: only matt finishes hide much
 const ABOVE = [{ mm: 0 }, { mm: 1, gloss: 0.01, matt: 0.025 }]
 const BELOW = [{ mm: 3, gloss: 0.03, matt: 0.08 }]
+const THIN = { mm: 0.3, gloss: 0.01, matt: 0.04 } // with --thin, for the heaviest models: the finest level itself
 const LIGHT = [{ mm: 4, gloss: 0.04, matt: 0.3, light: true }, { mm: 8, gloss: 0.15, matt: 0.5, light: true }] // above and below, for light.glb: matt parts need no care at a quick look
 const sharp = createRequire(new URL('../node_modules/@gltf-transform/cli/package.json', import.meta.url))('sharp')
 const root = new URL('../src/vehicles/', import.meta.url)
 const HALLS = { night: '../public/night/hall.glb', warehouse: '../public/warehouse/hall.glb' }
-const names = process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(HALLS), ...readdirSync(root)]
+const given = process.argv.slice(2).filter((a) => a !== '--thin')
+const names = given.length ? given : [...Object.keys(HALLS), ...readdirSync(root)]
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready])
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder })
@@ -321,6 +323,7 @@ function ordered(idx) {
 /** The model without what is never seen, at every level of detail. Returns the triangles of each level. */
 async function thin(doc, id) {
   const prims = read(doc)
+  if (process.argv.includes('--thin')) for (const p of prims) p.idx = coarser(p, p.idx, THIN)
   await visible(id, prims, eyes(JSON.parse(readFileSync(new URL(`${id}/vehicle.json`, root), 'utf8'))))
   const sums = [...ABOVE, ...BELOW].fill(0)
   for (const p of prims) {

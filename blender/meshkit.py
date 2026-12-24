@@ -8,7 +8,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 class Soup:
     """Triangles with one normal per vertex, and texture coordinates U when the source has them.
-    Mirroring, picking faces, joining and clipping keep U; reshaded drops it."""
+    Every operation here keeps U."""
 
     def __init__(self, P, N, F, U=None):
         self.P, self.N, self.F = np.asarray(P, float).reshape(-1, 3), np.asarray(N, float).reshape(-1, 3), np.asarray(F, int).reshape(-1, 3)
@@ -37,8 +37,9 @@ class Soup:
         """New smooth normals: hard edges above `crease` degrees stay, facets inside a surface are ironed out."""
         _, first, inv = np.unique(self.P.round(5), axis=0, return_index=True, return_inverse=True)
         F = inv.ravel()[self.F]
-        F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
-        F = F[np.unique(np.sort(F, 1), axis=0, return_index=True)[1]]
+        src = np.flatnonzero((F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]))
+        src = src[np.unique(np.sort(F[src], 1), axis=0, return_index=True)[1]]
+        F = F[src]
         me = bpy.data.meshes.new("t")
         me.from_pydata(self.P[first].tolist(), [], F.tolist())
         me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
@@ -58,6 +59,8 @@ class Soup:
             for k in range(3):
                 M[:, k] += np.bincount(a, w * N[b, k], len(N)) + np.bincount(b, w * N[a, k], len(N))
             N = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9)
+        if self.U is not None:                                   # one vertex per corner again, each with its own place in the picture
+            return Soup(P[F.ravel()], N[F.ravel()], np.arange(F.size), self.U[self.F[src].ravel()])
         return Soup(P, N, F)
 
     def copy(self):

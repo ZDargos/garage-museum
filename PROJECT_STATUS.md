@@ -15,6 +15,7 @@ Updated 23 December 2026.
 - Changing course midway, the short way round from 1 to 41, a vehicle that is not saved yet, and switching garages
 - With the server switched off, the app opens from its own storage, vehicle included
 - The published site in Microsoft Edge: saved itself, then opened after a restart with no internet
+- All 41 full models compared with photographs of the real vehicles; what was changed, and which ones still have another model's shape, is in `docs/ASSETS.md`
 
 ## Not checked
 

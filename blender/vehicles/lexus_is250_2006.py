@@ -2,6 +2,7 @@
 import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, lining, load, moved, place, wheels
 from meshkit import Soup, join
+from skin import box, worn
 
 PAINT = ((0.36, 0.37, 0.38), 0.80, 0.30)
 LOOK = {"": "paint", "glass": "lens_clear", "underbody": "dark", "chrome": "chrome", "raceparts": "trim", "black": "trim",
@@ -26,11 +27,19 @@ def build(root, mat):
             for part, look in ((high, "glass"), (~high, "lens_clear")):
                 add(f"glass{i}{look}", look, Soup(s.P, s.N, s.F[part]))
         else:
-            add(f"{m}{i}", LOOK[m], Soup(s.P, s.N, s.F))
+            grip = np.zeros(len(s.F), bool)
+            if LOOK[m] == "trim":                                # the door handles belong in the body's colour
+                c = s.P[s.F].mean(1)
+                grip = (np.abs(c[:, 0]) > 0.80) & (np.abs(c[:, 2] - 0.92) < 0.05) & (np.abs(c[:, 1] - 0.64) < 0.66)
+            add(f"{m}{i}", LOOK[m], Soup(s.P, s.N, s.F[~grip]))
+            add(f"{m}{i}grip", "paint", Soup(s.P, s.N, s.F[grip]))
     for i, (look, s) in enumerate(cabin(root, mat, "mercedes_e320_wagon_2004")):
         add(f"cabin{i}", look, moved(s, (0.93, 0.95, 1.0), (0, 0.0, 0.06)))
     body = join(*[Soup(s.P, s.N, s.F) for s, m in raw if m == ""])
     add("lining", "dash", lining(body, -0.85, 1.9), cabin_floor(-0.85, 1.7, 0.74))
     wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", car_tyre(TYRE_R, 0.225, 0.232, "road"), 0.765), ("steel", brake(0.150), 0.715),
            *[(m, Soup(s.P, s.N, s.F), 0.733) for m, s in rim])
+    skin = worn(out)
+    add("fuel", "dark", skin.line("left", box(1.475, 0.908, 1.667, 1.028, 0.026), 0.003, True))
+    skin.plate(add, "IS 250", "rear", (0, 0.818))
     return out

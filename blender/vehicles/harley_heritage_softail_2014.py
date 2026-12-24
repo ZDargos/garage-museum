@@ -3,6 +3,7 @@ windshield, saddlebags, whitewall tyres and wire wheels added. The tank console 
 import numpy as np
 from convert import adder, dressed, recolour, stand
 from meshkit import Soup, faced, join, lathe, sweep
+from skin import Skin, bent, box, worn
 
 VIEW = (8.2, 0.60)
 PAINT = ((0.006, 0.006, 0.007), 0.0, 0.25)
@@ -23,6 +24,31 @@ def bag(x):
     p = lambda v: np.sign(v) * np.abs(v) ** 0.35
     P = np.stack([p(np.cos(b)) * p(np.cos(a)), p(np.cos(b)) * p(np.sin(a)), p(np.sin(b))], 1)
     return sheet(P * (0.085, 0.215, 0.150) + (x, WB / 2 + 0.02, 0.54), P / np.linalg.norm(P, axis=1, keepdims=True), 21, 41).reshaded(50)
+
+
+def trimmed(add, body):
+    """The left bag's lid, straps, buckles and rows of studs, and the same mirrored for the right one."""
+    skin, y0 = Skin(body), WB / 2 + 0.02
+    lid = bent([(y0 - 0.200, 0.600), (y0 - 0.12, 0.575), (y0, 0.565), (y0 + 0.12, 0.575), (y0 + 0.200, 0.600)])
+    bottom = bent([(y0 - 0.188, 0.560), (y0 - 0.180, 0.425), (y0, 0.408), (y0 + 0.180, 0.425), (y0 + 0.188, 0.560)])
+    dome = lathe([(0.0, 0.0052), (0.002, 0.0045), (0.0036, 0.0025), (0.0040, 0.0003)], 10)
+    row = []
+    for path, gap in ((lid + (0, 0.014), 0.017), (lid + (0, 0.150) - (lid - (y0, 0)) * (0, 0.10), 0.0), (bottom, 0.019)):
+        if gap:
+            d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+            at = np.arange(gap / 2, d[-1], gap)
+            P, _, ok = skin.at("left", np.column_stack([np.interp(at, d, path[:, 0]), np.interp(at, d, path[:, 1])]))
+            row += [Soup(dome.P + p, dome.N, dome.F) for p in P[ok]]
+    pieces = {"lid": ("dark", skin.line("left", lid, 0.004, lift=0.0008)), "studs": ("chrome", join(*row))}
+    for y in (y0 - 0.095, y0 + 0.095):
+        pieces[f"strap{y:.2f}"] = "saddle", skin.patch("left", box(y - 0.014, 0.445, y + 0.014, 0.655, 0.006), 0.0045)
+        pieces[f"buckle{y:.2f}"] = "chrome", skin.line("left", box(y - 0.019, 0.485, y + 0.019, 0.520, 0.006), 0.005, True, lift=0.0075)
+        pieces[f"tongue{y:.2f}"] = "chrome", skin.line("left", [(y, 0.487), (y, 0.518)], 0.004, lift=0.0085)
+    a = np.linspace(0, 2 * np.pi, 33)[:-1]
+    pieces["concho"] = "chrome", skin.patch("left", np.column_stack([y0 + 0.021 * np.cos(a), 0.625 + 0.021 * np.sin(a)]), 0.004)
+    for name, (look, s) in pieces.items():
+        add(f"bag{name}1", look, s)
+        add(f"bag{name}-1", look, s.mirrored())
 
 
 def windshield():
@@ -66,8 +92,10 @@ def build(root, mat):
     add("windshieldedge", "chrome", edge)
     for sx in (1, -1):
         add(f"bag{sx}", "saddle", bag(sx * 0.225))
-        stud = lathe([(0.0, 0.017), (0.006, 0.015), (0.009, 0.0)], 20)
-        stud = stud if sx > 0 else stud.mirrored()
-        for y in (-0.10, 0.10):
-            add(f"stud{sx}{y}", "chrome", Soup(stud.P + (sx * 0.309, WB / 2 + 0.02 + y, 0.58), stud.N, stud.F))
+    trimmed(add, bag(0.225))
+    recolour(mat, "letters", "plate", (0.60, 0.60, 0.61))
+    skin = worn(out)
+    for view, side in (("left", 1), ("right", -1)):
+        add(f"name{side}", "letters", skin.text(view, "Harley-Davidson", (-0.150, 0.800), 0.230, -0.08, "arialbd", 0.004))
+    skin.plate(add, "FLSTC14", "rear", (0, 0.462), (0.178, 0.102))
     return out

@@ -1,6 +1,7 @@
 """2012 BMW X5 xDrive35d, from a 2009 X5 4.8i: the same body before its small 2011 facelift."""
 import numpy as np
-from convert import ready
+from convert import adder, ready
+from skin import bmw, worn
 
 PAINT = ((0.010, 0.0105, 0.012), 0.30, 0.25)
 LOOK = {"body_color": "paint", "rims": "alloy", "Chrome": "chrome", "brake_caliper": "steel", "internal": "dark", "Interior_1": "dash",
@@ -20,4 +21,12 @@ def fix(kind, s):
 
 
 def build(root, mat):
-    return ready(root, "bmw-x5", mat, LOOK, 2.933, turn=1, fix=fix, tread="road")[0]
+    out = ready(root, "bmw-x5", mat, LOOK, 2.933, turn=1, fix=fix, tread="road")[0]
+    more, add = adder(mat)
+    skin = worn(out)
+    bmw(add, skin, mat, "top", (0, -2.125), 0.040, "badge_front")
+    bmw(add, skin, mat, "rear", (0, 1.143), 0.045, "badge_rear")
+    for side in ("left", "right"):
+        add("model" + side, "chrome", skin.text(side, "xDrive35d", (-0.70, 0.700), 0.17, font="arialbd", lift=0.003))
+    skin.plate(add, "BMW X5", "rear", (0, 0.985), (0.290, 0.145))
+    return out + more

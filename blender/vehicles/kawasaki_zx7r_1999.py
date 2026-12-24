@@ -53,5 +53,5 @@ def build(root, mat):
     for side in (1, -1):
         add(f"name{side}", "white", decal("Kawasaki", -0.05, 0.80, 0.24, 0.0, tree[47], side))
         add(f"model{side}", "black", decal("Ninja", -0.27, 0.475, 0.20, 0.20, tree[81], side))
-        add(f"tail{side}", "white", decal("ZX-7R", 0.66, 0.755, 0.15, 0.10, tree[47], side))
+        add(f"tail{side}", "black", decal("ZX-7R", 0.375, 0.660, 0.13, 0.28, tree[47], side))
     return out

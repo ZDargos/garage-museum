@@ -10,6 +10,8 @@ floor shadow, renders the thumbnail and writes model.glb, shadow.webp and thumb.
 import bpy, importlib, math, os, sys
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -154,7 +156,58 @@ for o in solid:
     o.select_set(True)
 bpy.context.view_layer.objects.active = solid[0]
 sc.render.bake.target = "VERTEX_COLORS"
+
+
+def flat_on(obs, depth=0.015):
+    """Letters, seams, lamp patches: the objects that lie on a much bigger one. Their shadow would smear across its large triangles."""
+    P, F, own, area = [], [], [], []
+    for i, o in enumerate(obs):
+        o.data.calc_loop_triangles()
+        p, f = np.empty(len(o.data.vertices) * 3), np.empty(len(o.data.loop_triangles) * 3, int)
+        o.data.vertices.foreach_get("co", p)
+        o.data.loop_triangles.foreach_get("vertices", f)
+        p, f = p.reshape(-1, 3), f.reshape(-1, 3)
+        own += [i] * len(f)
+        F.append(f + sum(map(len, P)))
+        P.append(p)
+        area.append(np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1).sum())
+    tree = BVHTree.FromPolygons(np.concatenate(P).tolist(), np.concatenate(F).tolist())
+    lies = lambda i, p: any(area[own[h[2]]] > 4 * area[i] for h in tree.find_nearest_range(p, depth))
+    return [o for i, o in enumerate(obs) if np.mean([lies(i, p) for p in P[i][:: max(1, len(P[i]) // 150)].tolist()]) > 0.95]
+
+
+flat = flat_on(solid)
+print("NOTE flat", len(flat), "of", len(solid))
+for o in flat:
+    o.hide_render = True
+    o.select_set(False)
+bpy.context.view_layer.objects.active = next(o for o in solid if o not in flat)
 bpy.ops.object.bake(type="AO")
+if flat:
+    for o in solid:
+        o.hide_render = False
+        o.select_set(o in flat)
+    bpy.context.view_layer.objects.active = flat[0]
+    bpy.ops.object.bake(type="AO")
+
+for o in solid:                                       # grooves modelled into coarse panels would look sooty
+    if hasattr(recipe, "PAINT_SHADE") and o.data.materials[0].name.startswith("paint"):
+        c = np.empty(len(o.data.vertices) * 4)
+        o.data.color_attributes["AO"].data.foreach_get("color", c)
+        o.data.color_attributes["AO"].data.foreach_set("color", np.maximum(c, recipe.PAINT_SHADE))
+    if getattr(recipe, "EVEN_SHADE", False):            # single points trapped in the folds of a scan would show as black nicks
+        c, p = np.empty(len(o.data.vertices) * 4), np.empty(len(o.data.vertices) * 3)
+        o.data.color_attributes["AO"].data.foreach_get("color", c)
+        o.data.vertices.foreach_get("co", p)
+        c = c.reshape(-1, 4)
+        at, first, inv = np.unique(p.reshape(-1, 3).round(4), axis=0, return_index=True, return_inverse=True)
+        tree = KDTree(len(at))
+        for i, q in enumerate(at.tolist()):
+            tree.insert(q, i)
+        tree.balance()
+        least = np.array([np.median(c[first[[i for _, i, _ in tree.find_n(q, 12)]], 0]) for q in at.tolist()])
+        c[:, :3] = np.maximum(c[:, :3], least[inv.ravel()][:, None])
+        o.data.color_attributes["AO"].data.foreach_set("color", c.ravel())
 
 # --- floor shadow: how much of the ceiling's light still reaches the floor around the vehicle ---
 for o in clear:

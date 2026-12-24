@@ -1,5 +1,6 @@
 """2008 Yamaha YZF-R1, from a 2020 R1: the same line, two generations newer, in that model's own blue paint."""
 from convert import adder, dressed, glossy, stand
+from skin import mirrors
 
 VIEW = (8.2, 0.60)
 LOOK = dict.fromkeys(("Mechanicals", "Front_End", "Main_Decals", "Rims", "Exhaust", "Muffler", "Seats", "Chain", "Lights", "Brake_Discs", "Taillight",
@@ -17,4 +18,5 @@ def build(root, mat):
     out, add = adder(mat)
     for kind, s, n in raw:
         add(n, kind, s)
+    mirrors(add, (0.185, -0.520, 1.045), (0.350, -0.470, 1.165))
     return out

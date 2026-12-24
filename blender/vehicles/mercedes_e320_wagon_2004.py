@@ -2,6 +2,7 @@
 the parts named after a BeamNG.drive car are not used. It had no wheels; new ones with five pairs of spokes."""
 import numpy as np
 from convert import adder, brake, car_tyre, dressed, housings, place, rims, wheels
+from skin import worn
 
 PAINT = ((0.330, 0.335, 0.330), 0.80, 0.30)
 LOOK = {"s211_" + k: v for k, v in {
@@ -19,7 +20,9 @@ WB, TYRE_R = 2.854, 0.318
 
 
 def build(root, mat):
-    raw = dressed(root, "mercedes-s211", mat, LOOK, {"s211_chrome-material.025": None, "s211_chrome-material.027": None, "s211_paint-material.017": None, "s211_paint-material.018": None})
+    raw = dressed(root, "mercedes-s211", mat, LOOK, {"s211_chrome-material.025": None, "s211_chrome-material.027": None, "s211_paint-material.017": None, "s211_paint-material.018": None,
+            # the AMG front lip and rear apron, and three more copies of the lower rear bumper that tore through each other
+            **dict.fromkeys(("s211_glossyblack-material.010", "s211_glossyblack-material.011", "s211_paint-material.021", "s211_paint-material.022", "s211_paint-material.023"))})
     place([s for _, s, _ in raw], -1.45, 1.404, 0.06, 0.0, WB)
     out, add = adder(mat)
     seen = set()
@@ -29,10 +32,15 @@ def build(root, mat):
             print("NOTE copy left out", n, len(s.F))
             continue
         seen.add(shape)
+        if kind == "lens_amber" and s.P[:, 1].min() > 2:         # the rear signals sit behind the clear strip of the tail lamps
+            kind = "reflector"
         if kind == "steel":
             s = s.faces(lambda c: c[:, 2] > 0.45)                # no suspension
         add(n, kind, s.reshaded(30) if kind == "paint" else s)
     wheels(add, (-WB / 2, WB / 2), TYRE_R, ("rubber", car_tyre(TYRE_R, 0.225, 0.216, "road"), 0.790), ("steel", brake(0.140), 0.745),
            *rims(0.218, "twin", 5, 0.784))
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.84, TYRE_R * 1.13, TYRE_R))
+    skin = worn(out)
+    add("name", "chrome", skin.text("rear", "E 320", (0.50, 0.525), 0.150, font="arialbd", lift=0.003))
+    skin.plate(add, "E 320", "rear", (0, 0.655))
     return out

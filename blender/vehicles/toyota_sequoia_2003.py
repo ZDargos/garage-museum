@@ -15,6 +15,8 @@ from mathutils.bvhtree import BVHTree
 from meshkit import (Soup, join, to_object, smooth, curve, rounded, resample, offset, dist, with_normals,
                      panel, push, rim, sweep, lathe, faced, wall_of)
 from wheels import alloy
+import skin as details
+from convert import lip
 
 SRC = "assets/original/toyota-tundra-sketchfab/unzipped/source/toyota_tundra.glb"
 WB_TUNDRA, WB = 3.5687, 3.000          # 140.5 in and 118.1 in
@@ -277,7 +279,6 @@ def build(root, mat):
     flat = lambda d: (lambda x, z: np.stack([x, np.full(len(x), py + d), z], 1))
     fr, pl = panel(frame, [offset(frame, -0.014)], flat(0.008), OUT_REAR, spacing=0.1)
     add("plate_frame", "trim", fr, rim(frame, flat(0.008), OUT_REAR, 0, -0.03))
-    add("plate", "plate", pl)
     def on_plate(x0, z0, w, h):                        # lettering stays flat where the tailgate has creases
         low, high = (max(on_gate(x0 - w * a, z)[1] for a in (0, 0.25, 0.5, 0.75, 1)) for z in (z0, z0 + h))
         return lambda x, z: (x + x0, low + (high - low) * z / h + 0.002, z + z0)
@@ -342,7 +343,7 @@ def build(root, mat):
 
     step_y = lambda y: np.where(y > 0.6, 0.6 + (y - 0.6) * (2.235 - 0.6) / (2.905 - 0.6), y)
     boards = [shifted(p, step_y) for p in raw[37].parts() if p.box()[1][2] < 0.40]
-    add("running_boards", "trim", *boards)
+    add("running_boards", "paint", *boards)
     grille = [p for p in raw[37].parts() if p.box()[1][1] < -0.7 and p.box()[1][2] > 1.0]
     add("grille_surround", "paint", *grille)
     add("grille_chrome", "chrome", raw[18], raw[19])
@@ -378,7 +379,7 @@ def build(root, mat):
     add("taillight_gap", "dark", both(gap))
     add("reverse_lights", "lens_clear", both(clear))
     add("rear_signals", "lens_amber", both(amber))
-    add("handles", "paint", raw[38], raw[49])
+    add("handles", "chrome", raw[38], raw[49])
 
     add("seats", "seat", raw[10], raw[47], shifted(raw[47].faces(lambda c: c[:, 2] > 0.6), lambda y: y + 0.80))
     add("cabin", "interior", raw[15], raw[48].faces(lambda c: c[:, 1] < 2.5))
@@ -399,6 +400,10 @@ def build(root, mat):
     M = Matrix.Diagonal((WIDTH, 1, 1, 1)) @ Matrix.Translation((0, -(4.277 - 0.906) / 2, TYRE_R - AXLE_Z))
     for ob in out:
         ob.data.transform(M)
+    body = details.worn(out)
+    body.plate(add, "SEQUOIA", "rear", (0, 0.890), (0.33, 0.152), 0.002)
+    add("fuel_door", "dark", body.line("left", details.box(1.60, 0.965, 1.785, 1.135, 0.022), 0.0035, True))
+    add("roof_spoiler", "paint", lip(0.615, 2.200, 1.738, 0.20, 0.020))
     return out
 
 

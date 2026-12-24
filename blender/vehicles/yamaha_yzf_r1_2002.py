@@ -20,7 +20,7 @@ def build(root, mat):
     out, add = adder(mat)
     for kind, s, n in raw:
         if kind != "rubber":
-            add(n, kind, s.reshaded(35) if kind in ("paint", "steel", "alloy") else s)
+            add(n, kind, s.reshaded(60 if kind == "screen" else 35) if kind in ("paint", "steel", "alloy", "screen") else s)
     add("tyres", "rubber", *retyred([s for k, s, _ in raw if k == "rubber"], "sport"))
     body = join(*[s for k, s, _ in raw if k == "paint"])
     tree = BVHTree.FromPolygons(body.P.tolist(), body.F.tolist())

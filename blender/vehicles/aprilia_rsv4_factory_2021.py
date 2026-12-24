@@ -1,6 +1,7 @@
 """2021 Aprilia RSV4 Factory, from an Aprilia RS660, which has the same face, in its own black and red. RS660 lettering
 painted over. The engine is still the smaller twin and the swingarm the RS660's."""
-from convert import adder, blotted, dressed, glossy, stand
+from convert import adder, blotted, dressed, glossy, recolour, stand
+from skin import mirrors, worn
 
 VIEW = (8.2, 0.60)
 LOOK = {"mat_": "own", "dummy_material_0": "own", "dummy_material_0.001": "steel", "Rubber_Black": "rubber", "mat_glass": "screen", "BASE_glass": "trim"}
@@ -22,4 +23,10 @@ def build(root, mat):
     out, add = adder(mat)
     for kind, s, n in raw:
         add(n, kind, s)
+    recolour(mat, "white", "paint", (0.75, 0.75, 0.75))
+    skin = worn(out)
+    add("taillamp", "lens_red", skin.patch("rear", [(-0.060, 0.968), (0.060, 0.968), (0.036, 0.935), (-0.036, 0.935)], 0.004, 0.01))
+    for view, side in (("left", 1), ("right", -1)):
+        add(f"model{side}", "white", skin.text(view, "RSV4", (0.480, 0.838), 0.120, 0.36))
+    mirrors(add, (0.150, -0.500, 1.095), (0.330, -0.450, 1.180))
     return out

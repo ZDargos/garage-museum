@@ -144,13 +144,13 @@ The E320's and Dakota's wheels were made by eye for this project, and the 1997 3
 **Same model, different year or version:**
 
 - **Mustang GT (2024):** a 2018 GT, the shape before the 2024 redesign.
-- **Mustang GT (2012):** a Shelby; the snake in the grille remains.
-- **Camaro SS 1LE:** a 2019 car, so the front end is later; RS badges remain.
+- **Mustang GT (2012):** a Shelby; the bumper's outline and the wheels remain.
+- **Camaro SS 1LE:** a 2019 car, so the front and tail lamps are later.
 - **Corvette C5:** the hardtop shape.
-- **X5:** a 2009 car, before the 2011 facelift; the 4.8i badge on the tailgate remains.
-- **Sierra 1500:** a Sierra HD. Tow mirrors and roof lamps are the HD's.
+- **X5:** a 2009 car, before the 2011 facelift.
+- **Sierra 1500:** a Sierra HD. The tow mirrors are the HD's.
 - **3000GT VR-4 (1997):** the 1995 SL's model in another colour.
-- **Elantra N:** a 2022 car. **S5, E320 wagon, Corvette Z06 and ZX-10R:** the right model. The ZX-10R is a photo scan of a real bike; its number plate has been blanked.
+- **Elantra N:** a 2022 car. **S5, E320 wagon, Corvette Z06 and ZX-10R:** the right model. The ZX-10R is a photo scan of a real bike; its number plate has been replaced.
 
 Thinning (gltf-transform CLI, `weld` then `simplify`, ratio / error): S5 0.30 / 0.0006; Elantra N 0.5 / 0.0005; Camaro 0.09 / 0.0010 (heavy parts only); Fat Boy 0.17 / 0.0010; ZX-10R 0.18 / 0.0010; SuperSport 0.42 / 0.0008; GSX-R750 0.6 / 0.0006; Thundercat 0.03 / 0.0008, then 0.35 / 0.0020.
 
@@ -173,6 +173,18 @@ Specification sources:
 On 23 December 2026 all 41 vehicles were brought to one standard: tyres with real tread blocks or cut grooves (`blender/wheels.py`), see-through windows with a cabin behind them, and tinted motorcycle windscreens. Tread patterns are generic, not a tyre maker's design. Vehicles whose own tyres already had good tread kept them.
 
 The versions from before that are kept under the git tag `before-garages`; the README says how to bring one back.
+
+## Accuracy pass
+
+On 23 and 24 December 2026 every full model was compared with photographs from Wikimedia Commons of the real vehicle or its generation (twins, such as the two GSX-R1000s, share theirs). The photographs were only looked at; none are in the project.
+
+- Added or corrected by hand (`blender/skin.py`): fuel doors, door and hood seams, badges and lettering, lamps, mirrors, spoilers, exhaust tips, number plates. Each vehicle's credit in the app lists its own changes.
+- Colours corrected from the photographs: S5 mirrors, Elantra N and E320 tail lamps, front signals of the 1995 and 1997 3000GT, lettering of the Sierra.
+- ZX-10R, Ninja 500 and ZX-9R: thinning had broken up the reflections, which made them look like clay. They now take their shading from the full-size source.
+- All 41: letters, seams and lamp patches no longer cast a baked shadow that smeared across the paint, the dotted hairlines between paint triangles are gone, and heavy models are thinned by at most 0.3 mm without touching their shading.
+- Still not right: every vehicle in the lists above that starts as another model keeps that model's shape. Number plates and their text are made up.
+
+The versions from before this are kept under the git tag `before-accuracy`.
 
 ## Garages
 

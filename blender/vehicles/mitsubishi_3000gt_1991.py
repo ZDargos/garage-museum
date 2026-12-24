@@ -3,7 +3,8 @@ painted-on dirt, with real windows and the left-hand-drive cabin of the later ca
 import bpy
 import numpy as np
 from convert import adder, cabin, cabin_floor, car_tyre, housings, lining, load, picture, pixels, place, textured, wheels as mount
-from meshkit import Soup, join
+from meshkit import Soup, join, push
+from skin import bent, box, mirrored, uv_under, worn
 
 RED = (0.60, 0.028, 0.030)   # sRGB, as painted into the texture
 PAINT = ((0.319, 0.0022, 0.0023), 0.0, 0.30)   # the same red, for the mirrors
@@ -31,6 +32,12 @@ def parts(root, mat, paint=RED):
     area = ((u > 0.475) | purple) & (v < 0.975) & (base.min(2) < 0.45)
     base[area] = paint
     surf[area] = (1, 0.30, 0.0)
+    q = uv_under(body, "rear", (-0.86, -0.42), (0.700, 0.752))       # the blurred badge; raised lettering takes its place
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            at = ((q[:, 1] % 1) * h).astype(int) + dy, ((q[:, 0] % 1) * w).astype(int) + dx
+            at = at[0] % h, at[1] % w
+            base[at], surf[at], shade[at] = paint, (1, 0.30, 0.0), 1.0
     base *= (0.12 + 0.88 * shade ** 1.5)[..., None]
     mat["body"] = textured("body", picture("body", base), picture("body_surface", surf, True), coat=1.0)
 
@@ -63,7 +70,7 @@ def one_wheel(wheels):
 
 def on_wheels(add, wheel):
     mount(add, (-WB / 2, WB / 2), TYRE_R, ("wheels", wheel, 0.775), ("rubber", car_tyre(TYRE_R, 0.235, RIM - 0.002), 0.775))
-    add("wells", "dark", housings((-WB / 2, WB / 2), 0.80, 0.37, TYRE_R))
+    add("wells", "dark", housings((-WB / 2, WB / 2), 0.80, 0.405, TYRE_R))
 
 
 def build(root, mat, paint=RED):
@@ -73,7 +80,12 @@ def build(root, mat, paint=RED):
     old_cabin = (u[:, 0] < 0.14) & (u[:, 1] > 0.68) & (u[:, 1] < 0.78) & (c[:, 2] > 0.3)       # right-hand drive
     shell = Soup(body.P, body.N, body.F[~old_cabin], body.U).compact()
     out, add = adder(mat)
-    add("body", "body", shell)
+    c, n = shell.P[shell.F].mean(1), shell.N[shell.F].mean(1)
+    sill = (c[:, 2] < 0.27) & (np.abs(c[:, 0]) > 0.74) & (np.abs(c[:, 1]) < 0.86) & (np.abs(n[:, 0]) > 0.35)     # scuffed in the source
+    chin = (c[:, 2] < 0.285) & (c[:, 1] < -1.55) & (n[:, 2] > -0.8)
+    fresh = sill | chin
+    add("body", "body", Soup(shell.P, shell.N, shell.F[~fresh], shell.U))
+    add("fresh", "paint", Soup(shell.P, shell.N, shell.F[fresh]))
     add("lamps", "lamps", lamps)
     add("glass", "glass", Soup(window.P, window.N, window.F))
     for i, (look, s) in enumerate(cabin(root, mat, "mitsubishi_3000gt_1995", skip=("paint", "glass", "trim", "chrome", "alloy", "steel", "dark"),
@@ -83,11 +95,24 @@ def build(root, mat, paint=RED):
     add("lining", "dash", lining(lined, -0.95, 1.9), cabin_floor(-0.95, 1.6, 0.74))
     on_wheels(add, one_wheel(wheels))
     # the source has no door mirrors; the later car's are the same shape
-    later = second_gen.body(root)
+    later, glazed = second_gen.body(root), set()
     for i, m in ((14, "paint"), (15, "paint"), (16, "chrome")):
         for j, p in enumerate(later[i].parts()):
             lo, hi = p.box()
             if lo[2] > 0.83 and hi[1] < -0.2 and lo[1] > -0.5 and max(abs(lo[0]), abs(hi[0])) > 1.0:
                 p.U = None
+                if m == "chrome":                                          # each mirror glass is there twice
+                    if (side := lo[0] > 0) in glazed:
+                        continue
+                    glazed.add(side)
+                    p = push(p if p.N[:, 1].mean() > 0 else p.flipped(), 0.003)
                 add(f"mirror{i}{j}", m, p)
+    skin = worn(out)
+    add("names", "plate" if paint is RED else "trim", skin.text("rear", "3000GT", (-0.565, 0.727), 0.175, font="arialbi", lift=0.006), *[skin.text("rear", "VR-4", (-0.735, 0.727), 0.085, font="arialbi", lift=0.006)] * (paint is RED))
+    add("maker", "lens_red", skin.text("rear", "MITSUBISHI", (0, 0.835), 0.36, font="arialbd", lift=0.008))
+    for sx in (1, -1):                                 # crisp edges for the painted lamps
+        for k, (a, b) in enumerate(((0.300, 0.385), (0.425, 0.735))):
+            add(f"lampedge{sx}{k}", "trim", skin.line("rear", box(*sorted((sx * a, sx * b))[:1], 0.785, sorted((sx * a, sx * b))[1], 0.882, 0.008), 0.004, True, 0.002))
+        add(f"reverse{sx}", "reflector", skin.patch("rear", box(min(sx * 0.305, sx * 0.380), 0.790, max(sx * 0.305, sx * 0.380), 0.877, 0.006), 0.0015))
+    skin.plate(add, "VR-4 91" if paint is RED else "3000GT", "rear", (0, 0.480))
     return out

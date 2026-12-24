@@ -4,6 +4,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 from convert import adder, brake, load, place, rims, wheels
 from meshkit import Soup, join, resample, sweep
+from skin import ring, worn
 
 PAINT = ((0.70, 0.70, 0.69), 0.0, 0.30)
 LOOK = {"interior": "interior", "black_plastic": "trim", "black_plastic1": "trim", "EVM_chrome_headl": "chrome", "Tires": "rubber",
@@ -51,9 +52,12 @@ def build(root, mat):
         s, m = raw[i]
         add(f"rear_handle{i}", LOOK[m], Soup(s.P + np.stack([np.sign(s.P[:, 0]) * move, 0 * s.P[:, 0] + 1400 * K, 0 * s.P[:, 0]], 1), s.N, s.F))
     z0, z1, y1 = 1560 * K, 3640 * K, y(1240) - STRETCH / 2
-    path = resample(np.array([(y1, z1), (y1, z0 + 0.12), (y1 - 0.05, z0), (y(-120) - STRETCH / 2, z0)]), 0.02)
-    for sx in (1, -1):
-        hit = [tree.ray_cast((sx * 2, a, b), (-sx, 0, 0))[0] for a, b in path]
-        line = np.array([h for h in hit if h and abs(h[0]) > 0.7])
-        add(f"seam{sx}", "dark", sweep(line + (sx * 0.0005, 0, 0), np.array([(0.0025, 0.003), (0.0025, -0.003), (-0.0025, -0.003), (-0.0025, 0.003)]), up=(sx, 0, 0)))
+    path = [(y1, z1), (y1, z0 + 0.12), (y1 - 0.05, z0), (y(-120) - STRETCH / 2, z0)]
+    skin = worn(out)
+    for side in ("left", "right"):
+        add("seam" + side, "dark", skin.line(side, path, 0.005, lift=0.0015))
+        add("name" + side, "chrome", skin.text(side, "RAM 1500", (-0.86, 0.985), 0.30, font="arialbi", lift=0.004))
+    add("fuel", "dark", skin.line("left", ring(1.455, 0.955, 0.098, 0.068), 0.004, True))
+    add("dodge", "trim", skin.text("rear", "DODGE", (0.36, 0.955), 0.40, font="ariblk", lift=0.003))
+    skin.plate(add, "RAM 01", "rear", (0, 0.705))
     return out

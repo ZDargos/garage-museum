@@ -3,8 +3,10 @@ The source's cabin was too crude to show, so seats and dashboard are the Audi S5
 import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, housings, lining, load, moved, place, recolour, rims, rounder, wheels, wing
 from meshkit import Soup, join, panel, rounded
+from skin import bent, box, ring, worn
 
 PAINT = ((0.006, 0.045, 0.26), 0.45, 0.28)
+PAINT_SHADE = 0.72
 LOOK = {3: "paint", 4: "reflector", 5: "dark", 6: "steel", 7: "lens_red", 8: "lens_red", 9: "lens_red", 10: "steel", 11: "trim",
         15: "chrome", 16: "paint", 17: "reflector", 18: "lens_amber", 19: "lens_clear", 20: "trim",
         22: "glass", 23: "trim"}
@@ -21,20 +23,21 @@ def surface(P):
 
 
 def build(root, mat):
-    recolour(mat, "gold", "chrome", (0.62, 0.40, 0.10))
+    recolour(mat, "gold", "alloy", (0.80, 0.52, 0.12))
+    recolour(mat, "gunmetal", "alloy", (0.16, 0.16, 0.17))
     raw = {int(n.split("_")[1]): Soup(s.P, s.N, s.F) for n, (s, _) in load(root, "pontiac-g5").items()}
     place(list(raw.values()), -3.995, 4.035, -2.973, 0.0, WB)
     out, add = adder(mat)
     badge = lambda c: (np.abs(c[:, 0]) < 0.05) & (np.abs(c[:, 1]) > 2.05) & (c[:, 2] > 0.66)
     for i, look in LOOK.items():
+        if i == 9:
+            continue                                             # the high brake light, sunk into the boot lid; a new one goes on top
         s = raw[i]
         if i not in (3, 16):
             s = s.faces(lambda c: ~badge(c))
         if i == 11:
             s = s.faces(lambda c: c[:, 1] > 0)
-        if i == 9:
-            s = Soup(s.P + (0, 0.008, 0.004), s.N, s.F)          # the high brake light sat half inside the boot lid
-        add(f"part{i}", look, rounder(s, 1) if i in (3, 16, 23) else s)
+        add(f"part{i}", look, rounder(s, 1).reshaded(35, 20) if i in (3, 16) else rounder(s, 1) if i == 23 else s)
 
     P = raw[3].P[np.unique(raw[3].F)]
     front = surface(P[(np.abs(P[:, 0]) < 0.55) & (P[:, 2] > 0.55) & (P[:, 2] < 0.80) & (P[:, 1] < -1.95)])
@@ -53,6 +56,19 @@ def build(root, mat):
     for i, (look, s) in enumerate(cabin(root, mat, "audi_s5_2010", named="interior")):
         add(f"cabin{i}", "cloth" if look == "seat" else look, moved(s, (1.0, 0.97, 1.0), (0, -0.03, 0.05)))
     add("lining", "dash", lining(join(raw[3], raw[16]), -1.05, 1.8), cabin_floor(-1.0, 1.65, 0.76))
-    wheels(add, (-WB / 2, WB / 2), 0.3185, ("rubber", car_tyre(TYRE_R, 0.215, 0.240), 0.735), ("steel", brake(0.150), 0.690), *rims(0.242, "five", 5, 0.727))
+    wheels(add, (-WB / 2, WB / 2), 0.3185, ("rubber", car_tyre(TYRE_R, 0.215, 0.240), 0.735), ("steel", brake(0.150), 0.690), *[("gunmetal" if m == "alloy" else m, s, x) for m, s, x in rims(0.242, "five", 5, 0.727)])
     add("wells", "dark", housings((-WB / 2, WB / 2), 0.80, TYRE_R * 1.1, TYRE_R))
+    skin = worn(out)
+    for side in ("left", "right"):
+        add("door" + side, "dark", skin.line(side, bent([(-0.80, 0.965), (-0.860, 0.86), (-0.880, 0.60), (-0.865, 0.355), (-0.80, 0.340), (0.44, 0.340), (0.505, 0.37),
+                                                         (0.535, 0.60), (0.550, 0.85), (0.548, 1.035)], 2)))
+        add("badge" + side, "chrome", skin.text(side, "SS", (-0.735, 0.520), 0.085, lift=0.003))
+        add("super" + side, "chrome", skin.text(side, "SUPERCHARGED", (-0.735, 0.478), 0.115, font="arialbd", lift=0.003))
+    add("hood", "dark", *[skin.line("top", bent([(sx * 0.715, -1.12), (sx * 0.705, -1.45), (sx * 0.640, -1.74), (sx * 0.49, -1.98), (sx * 0.41, -2.10)], 2)) for sx in (1, -1)])
+    add("fuel", "dark", skin.line("left", ring(1.575, 0.930, 0.078, 0.070), closed=True))
+    add("brakelight", "lens_red", skin.patch("rear", box(-0.150, 1.072, 0.150, 1.098, 0.010), 0.004))
+    skin.plate(add, "COBALT", "rear", (0, 0.605))
+    add("names", "chrome", skin.text("rear", "COBALT", (0.33, 0.838), 0.190, font="arialbd", lift=0.003), skin.text("rear", "SS", (-0.36, 0.845), 0.090, lift=0.003))
+    for sx in (1, -1):
+        add(f"rings{sx}", "steel", skin.line("rear", ring(sx * 0.622, 0.908, 0.050), 0.005, True))
     return out

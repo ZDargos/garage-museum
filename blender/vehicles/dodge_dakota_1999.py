@@ -3,6 +3,7 @@ Dakota's wheelbase and width, on smaller tyres and lower; bull bar, roll bar and
 import numpy as np
 from convert import adder, load, place
 from meshkit import Soup
+from skin import box, ring, worn
 from vehicles.dodge_ram_1500_2001 import LOOK, SKIP, WHEELS, cast_wheels
 
 PAINT = ((0.006, 0.060, 0.030), 0.45, 0.28)
@@ -24,6 +25,24 @@ def build(root, mat):
             s.P[:, 2] *= 0.92
         else:
             s.P[:, 2] -= 0.10
-        add(f"{m}{i}", LOOK[m], s)
+        lo, hi = s.box()
+        look = LOOK[m]
+        if m == "EVM_chrome_headl":                                       # Sport trim: grille and front bumper in the body's colour
+            c = s.P[s.F].mean(1)
+            front = (c[:, 1] < -1.5) & (np.abs(c[:, 0]) + 9 * (c[:, 2] < 0.9) > 0.07)
+            add(f"{m}{i}front", "paint", Soup(s.P, s.N, s.F[front]))
+            s = Soup(s.P, s.N, s.F[~front])
+        if max(-lo[0], hi[0]) > 0.88 and lo[2] > 1.05 and look in ("chrome", "paint"):
+            look = "trim" if m != "mirror" else look             # black door mirrors
+        add(f"{m}{i}", look, s)
     cast_wheels(add, [s for s, m in raw.values() if m == "Tires"], 6)
+    skin = worn(out)
+    for side in ("left", "right"):
+        add("name" + side, "chrome", *[skin.text(side, t, (-0.73 + d * (1 if side == "left" else -1), 0.80), n, font=f, lift=0.004) for t, d, n, f in (("DAKOTA", -0.13, 0.26, "arialbd"), ("SPORT", 0.13, 0.20, "arialbi"))])
+    for sx in (1, -1):                                           # the turn signal runs along under the headlamp
+        a, b = sorted((sx * 0.575, sx * 0.800))
+        add(f"turn{sx}", "lens_amber", skin.patch("front", box(a, 0.742, b, 0.782, 0.008), 0.006))
+    add("fuel", "dark", skin.line("left", ring(1.197, 0.801, 0.068, 0.066), 0.004, True))
+    add("dodge", "steel", skin.text("rear", "DODGE", (0.33, 0.840), 0.36, font="ariblk", lift=0.003))
+    skin.plate(add, "DAKOTA", "rear", (0, 0.560))
     return out

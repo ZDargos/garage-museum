@@ -43,6 +43,12 @@ The version from before the speed work is under `before-speed`. Its models and c
 git checkout before-speed -- app
 ```
 
+The vehicles from before they were corrected against photographs are under `before-accuracy`. To restore one, then publish:
+
+```
+git checkout before-accuracy -- app/src/vehicles/kawasaki-zx10r-2007
+```
+
 ## Run it on a PC
 
 Needs Node 22 or newer.

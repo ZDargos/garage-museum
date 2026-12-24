@@ -5,7 +5,7 @@ import os
 import bmesh
 import bpy
 import numpy as np
-from meshkit import Soup, faced, join, sweep, to_object
+from meshkit import Soup, faced, join, offset, panel, rounded, sweep, to_object, wall_of
 from wheels import alloy, brake, car_tyre, retyred
 
 
@@ -176,30 +176,57 @@ def recolour(mat, name, base, rgb):
     next(n for n in mat[name].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (*rgb, 1)
 
 
-def decal(text, y, z, length, slope, tree, side):
-    """Lettering laid on the left (side 1) or right (-1) of the body in tree, centred at (y, z)."""
+def letters(text, font="arialbi", cuts=2):
+    """Flat lettering as points (n, 2) around the middle, in units of its own length, and triangles."""
     c = bpy.data.curves.new(text, "FONT")
-    c.body, c.font = text, bpy.data.fonts.load(r"C:\Windows\Fonts\arialbi.ttf")
+    c.body, c.font = text, bpy.data.fonts.load(rf"C:\Windows\Fonts\{font}.ttf")
+    c.resolution_u = 4
     o = bpy.data.objects.new(text, c)
     bpy.context.scene.collection.objects.link(o)
     bpy.context.view_layer.update()
     bm = bmesh.new()
     bm.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
     bmesh.ops.triangulate(bm, faces=bm.faces)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=2, use_grid_fill=True)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
+    if cuts:
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=cuts, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.verts.index_update()
     V, F = np.array([v.co[:2] for v in bm.verts]), np.array([[v.index for v in f.verts] for f in bm.faces])
     bm.free()
     bpy.data.objects.remove(o)
     lo, hi = V.min(0), V.max(0)
-    u, v = ((V - (lo + hi) / 2) / (hi[0] - lo[0]) * length).T
+    return (V - (lo + hi) / 2) / (hi[0] - lo[0]), F
+
+
+def number_plate(add, text, centre, out, size=(0.305, 0.152), name="plate", up=(0, 0, 1)):
+    """An American plate with raised edge and dark characters, facing `out`. size: width and height in metres."""
+    n = np.asarray(out, float) / np.linalg.norm(out)
+    r = np.cross(up, n)
+    r /= np.linalg.norm(r)
+    B = np.array([r, np.cross(n, r), n])
+    w, h = np.array(size) / 2
+    at = lambda d: lambda a, b: np.asarray(centre) + np.column_stack([a, b, 0 * a + d]) @ B
+    edge = rounded([(-w, -h), (w, -h), (w, h), (-w, h)], 0.009, 0.004)
+    lip = offset(edge, -0.004)
+    face = panel(edge, [lip], at(0.003), n, 0.2)
+    add(name, "plate", face[1], wall_of(edge, at(0.003), n, -0.006, outward=True))
+    add(name + "lip", "steel", face[0])
+    V, F = letters(text, "arialbd", 0)
+    k = min(size[0] * 0.80, size[1] * 0.46 / np.ptp(V[:, 1]))
+    P = at(0.0042)(*(V * k).T)
+    add(name + "text", "trim", faced(Soup(P, np.tile(n, (len(P), 1)), F)))
+
+
+def decal(text, y, z, length, slope, tree, side):
+    """Lettering laid on the left (side 1) or right (-1) of the body in tree, centred at (y, z)."""
+    V, F = letters(text)
+    u, v = (V * length).T
     P, N, ok = np.zeros((len(V), 3)), np.zeros((len(V), 3)), np.zeros(len(V), bool)
     for i, (a, b) in enumerate(zip(y + u * side, z + v + u * slope)):
         p, n, *_ = tree.ray_cast((side, a, b), (-side, 0, 0))
         if p:
             n = np.array(n) * (1 if n[0] * side > 0 else -1)
-            P[i], N[i], ok[i] = np.array(p) + n * 0.0015, n, True
+            P[i], N[i], ok[i] = np.array(p) + n * 0.0035, n, True
     return faced(Soup(P, N, F[ok[F].all(1) & (np.ptp(P[F][..., 0], axis=1) < 0.02)])).compact()
 
 
@@ -252,13 +279,28 @@ def rounder(s, times=1, bulge=0.7):
 
 def finer(s, size=0.10):
     """Splits large flat triangles, so the baked shading of a door gap does not smear across the whole door."""
-    for _ in range(4):
-        q = s.P[s.F]
-        big = np.linalg.norm(q - np.roll(q, 1, 1), axis=2).max(1) > size
-        if not big.any():
+    for _ in range(6):
+        F = s.F
+        q = s.P[F]
+        far = np.linalg.norm(q - np.roll(q, -1, 1), axis=2) > size     # edge k runs from corner k to k + 1
+        if not far.any():
             break
-        part = lambda k: Soup(s.P, s.N, s.F[k], s.U).compact()
-        s = join(part(~big), rounder(part(big), bulge=0)) if not big.all() else rounder(s, bulge=0)
+        # both neighbours of an edge halve it alike; a point on one side only would show as dotted hairlines
+        pairs, at = np.unique(np.sort(np.stack([F, np.roll(F, -1, 1)], 2).reshape(-1, 2)[far.ravel()], 1), axis=0, return_inverse=True)
+        mid = np.zeros(far.size, int)
+        mid[far.ravel()] = len(s.P) + at.ravel()
+        mid = mid.reshape(-1, 3)
+        half = lambda a: np.concatenate([a, a[pairs].mean(1)])
+        N = half(s.N)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        n, out = far.sum(1), [F[~far.any(1)]]
+        turn = np.where(n == 1, far.argmax(1), (~far).argmax(1))        # the odd edge first
+        k = (turn[:, None] + np.arange(3)) % 3
+        (a, b, c), (ab, bc, ca) = np.take_along_axis(F, k, 1).T, np.take_along_axis(mid, k, 1).T
+        for count, tris in ((1, [(a, ab, c), (ab, b, c)]), (2, [(a, b, bc), (a, bc, ca), (ca, bc, c)]),
+                            (3, [(a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)])):
+            out += [np.column_stack(t)[n == count] for t in tris]
+        s = Soup(half(s.P), N, np.concatenate(out), None if s.U is None else half(s.U))
     return s
 
 
@@ -288,6 +330,18 @@ def wing(half, y, z, chord, foot, legs):
     for sx in (1, -1):
         up = np.linspace(foot, z + 0.02 * chord, 6)
         out.append(sweep(np.stack([0 * up + sx * legs, 0 * up + y - 0.03, up], 1), side, up=(0, 1, 0)))
+    return join(*out)
+
+
+def lip(half, y, z, chord, drop, legs=0.0, deck=0.0):
+    """A low spoiler whose ends come down to the boot lid; with legs, it also stands on two blocks that reach down to deck."""
+    x = np.linspace(-half, half, 61)
+    end = np.abs(x / half) ** 5
+    blade = np.array([(0.50, -0.02), (0.50, 0.03), (0.30, 0.10), (0.0, 0.14), (-0.35, 0.20), (-0.50, 0.20), (-0.50, 0.12), (-0.30, 0.06), (0.10, -0.02)]) * chord
+    out = [sweep(np.stack([x, y - 0.06 * (x / half) ** 2, z - drop * end], 1), blade)]
+    for sx in (1, -1) if legs else ():
+        up = np.linspace(deck, z + 0.05 * chord, 5)
+        out.append(sweep(np.stack([0 * up + sx * legs, 0 * up + y, up], 1), np.array([(0.030, 0.30), (0.030, -0.26), (-0.030, -0.26), (-0.030, 0.30)]) * (1, chord), up=(0, 1, 0)))
     return join(*out)
 
 

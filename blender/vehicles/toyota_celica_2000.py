@@ -3,6 +3,7 @@ The source has no cabin: seats and dashboard are the Audi S5's, another two-door
 import numpy as np
 from convert import adder, brake, cabin, cabin_floor, car_tyre, housings, lining, load, moved, place, recolour, rims, wheels
 from meshkit import join
+from skin import bent, box, pipe, ring, toyota, worn
 
 PAINT = ((0.36, 0.37, 0.38), 0.80, 0.30)
 LOOK = {"CarPaint": "paint", "Headlights": "lens_clear", "TailLights": "lens_red", "Plastic": "trim", "underCar": "dark",
@@ -27,4 +28,23 @@ def build(root, mat):
     axle, x = 1.355 * k, 3.045 * k
     wheels(add, (-WB / 2, WB / 2), axle, ("rubber", car_tyre(axle, 0.215, 0.229), x), ("steel", brake(0.140), x - 0.045), *rims(0.231, "star", 5, x - 0.008))
     add("wells", "dark", housings((-WB / 2, WB / 2), 3.6 * k, axle * 1.12, axle))
+    skin = worn(out)
+    for side in ("left", "right"):
+        add("door" + side, "dark", skin.line(side, bent([(-0.76, 0.86), (-0.815, 0.66), (-0.82, 0.46), (-0.765, 0.25), (-0.4, 0.253), (0.30, 0.272), (0.445, 0.278),
+                                                         (0.50, 0.46), (0.53, 0.66), (0.51, 0.925)], 2)))
+        add("marker" + side, "lens_amber", skin.patch(side, box(-1.80, 0.470, -1.70, 0.497, 0.010)))
+        add("markerrear" + side, "lens_red", skin.patch(side, box(1.80, 0.470, 1.90, 0.497, 0.010)))
+    add("fuel", "dark", skin.line("left", box(0.825, 0.632, 1.002, 0.785, 0.022), closed=True))
+    add("emblem", "chrome", toyota(skin, "front", (0, 0.600), 0.100),
+        skin.text("rear", "GT-S", (-0.40, 0.785), 0.13), skin.text("rear", "TOYOTA", (0.40, 0.785), 0.15, font="arialbd"))
+    skin.plate(add, "CELICA", "rear", (0, 0.800))
+    for sx in (1, -1):
+        add(f"fog{sx}", "reflector", skin.patch("front", ring(sx * 0.605, 0.312, 0.036), 0.030))
+        add(f"foglens{sx}", "lens_clear", skin.patch("front", ring(sx * 0.605, 0.312, 0.040), 0.034))
+        for z, r in ((0.885, 0.052), (0.785, 0.046)):               # the round lamps inside the tail lamp
+            add(f"lamp{sx}{z}", "steel", skin.line("rear", ring(sx * (0.640 + (z - 0.785) * 0.1), z, r), 0.005, True))
+        add(f"reverse{sx}", "reflector", skin.patch("rear", ring(sx * 0.640, 0.785, 0.024), 0.002))
+    tip, hole = pipe(-0.50, 2.06, 0.262, 0.040, 0.16, 0.8)
+    add("tip", "chrome", tip)
+    add("tiphole", "dark", hole)
     return out

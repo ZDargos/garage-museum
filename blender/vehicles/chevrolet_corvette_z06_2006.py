@@ -1,6 +1,7 @@
 """2006 Chevrolet Corvette Z06 (C6), from a model of the same car."""
 import numpy as np
 from convert import adder, dressed, stand
+from skin import ring, worn
 
 PAINT = ((0.460, 0.075, 0.004), 0.35, 0.28)
 D, C, B = "Doorpsidefl", "Chassisl", "Bodyshelll"
@@ -22,4 +23,10 @@ def build(root, mat):
             add(n + "tips", "chrome", s.faces(tips))
             s = s.faces(lambda c: ~tips(c))
         add(n, kind, s)
+    skin = worn(out)
+    skin.plate(add, "Z06 06", "rear", (0, 0.605))
+    for side in ("left", "right"):
+        add("name" + side, "chrome", skin.text(side, "Z06", (-0.74, 0.665), 0.120, lift=0.006))
+    for sx in (1, -1):
+        add(f"mirror{sx}", "chrome", skin.patch("rear", ring(sx * 0.947, 0.870, 0.076, 0.038), 0.002, 0.012, edge=False))
     return out

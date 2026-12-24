@@ -3,6 +3,7 @@ lower handlebar. The black engine and spoked wheels are still the Street Bob's."
 import numpy as np
 from convert import adder, colour_node, dressed, pixels, recolour, sample, stand
 from meshkit import Soup
+from skin import worn
 
 VIEW = (8.2, 0.60)
 PAINT = ((0.150, 0.004, 0.005), 0.40, 0.25)
@@ -25,6 +26,13 @@ def build(root, mat):
             rgb = sample(pixels(colour_node(mat[kind]).image), s.U[s.F].mean(1))[:, :3].mean(1)
             for look, keep in (("chrome", rgb > 0.35), ("trim", rgb <= 0.35)):
                 add(n + look, look, Soup(s.P, s.N, s.F[keep]).compact())
+        elif kind == "lens_amber":                                 # the middle one at the back is the tail lamp
+            tail = lambda c: (np.abs(c[:, 0]) < 0.06) & (c[:, 1] > 0.8)
+            for look, keep in (("lens_red", tail), (kind, lambda c: ~tail(c))):
+                q = s.faces(keep)
+                if len(q.F):
+                    add(n + look, look, q)
         else:
             add(n, kind, s)
+    worn(out).plate(add, "FXDC09", "rear", (0, 0.475), (0.178, 0.102))
     return out
